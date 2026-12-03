@@ -1,0 +1,567 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Wellenlabor Überlagerung</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: Laborbank – große Zeichenfläche links, Bedienpult rechts (schmal: darunter). Beamer-tauglich. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#17202a; --muted:#566473; --line:#cfd7df; --grid:#e4e9ee;
+  --w1:#cf3e35; --w2:#1d73b0; --sum:#17202a; --node:#b86e00; --anti:#23875a;
+  --accent:#1d5a86; --accent-ink:#ffffff; --shade:rgba(29,90,134,.08); --chip:#f2f5f8;
+  --font-ui:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f141a; --surface:#171f28; --ink:#e7edf3; --muted:#9aa8b6; --line:#2b3642; --grid:#212b35;
+  --w1:#ff6f61; --w2:#58b4f2; --sum:#f3f6f9; --node:#f2b440; --anti:#52cc8f;
+  --accent:#5aa9e0; --accent-ink:#0b1117; --shade:rgba(90,169,224,.10); --chip:#1e2832; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f141a; --surface:#171f28; --ink:#e7edf3; --muted:#9aa8b6; --line:#2b3642; --grid:#212b35;
+  --w1:#ff6f61; --w2:#58b4f2; --sum:#f3f6f9; --node:#f2b440; --anti:#52cc8f;
+  --accent:#5aa9e0; --accent-ink:#0b1117; --shade:rgba(90,169,224,.10); --chip:#1e2832; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.45}
+.app{max-width:1500px;margin:0 auto;padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.app:fullscreen{max-width:none;overflow:auto}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{display:flex;flex-direction:column;margin-right:auto;min-width:0}
+.brand h1{margin:0;font-size:1.45rem;line-height:1.15;text-wrap:balance}
+.brand span{color:var(--muted);font-size:.9rem;letter-spacing:.02em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button,.btn,.seg label{font:inherit;cursor:pointer}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:999px;font-weight:700;font-size:.95rem}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs .no{font-family:var(--font-num);font-weight:500;opacity:.8;margin-right:6px;font-size:.85em}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:8px;font-weight:700;font-size:.95rem;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:7.5em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.view{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:980px){.view{grid-template-columns:minmax(0,1fr)}}
+.main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px 0;font-weight:700;font-size:.95rem}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:2px}
+.legend .hint{font-weight:400;color:var(--muted);margin-left:auto;font-size:.85rem}
+canvas{display:block;width:100%;height:clamp(300px,58vh,720px);touch-action:none;cursor:ew-resize}
+.app:fullscreen canvas{height:calc(100vh - 300px);min-height:300px}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.transport input[type=range]{flex:1 1 160px;min-width:0}
+.time{font-family:var(--font-num);font-size:1.05rem;min-width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
+
+.probe{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:1.05rem}
+.probe b{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.probe .num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.c1{color:var(--w1)} .c2{color:var(--w2)} .cs{color:var(--sum);font-weight:700}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 16px 14px;display:flex;flex-direction:column}
+.panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.panel h2 i{width:18px;height:4px;border-radius:2px;display:inline-block}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:10px}
+.ctl label{font-size:.95rem}
+.ctl output{font-family:var(--font-num);font-size:.92rem;font-variant-numeric:tabular-nums}
+.ctl input[type=range],.ctl select{grid-column:1/-1;width:100%}
+input[type=range]{accent-color:var(--accent);height:22px}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+.checks label{display:flex;align-items:center;gap:8px;font-size:.95rem;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--accent)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets .btn{font-size:.88rem;padding:6px 10px;font-weight:400}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{flex:1;text-align:center;padding:7px 8px;font-size:.92rem;background:var(--chip)}
+.seg input:checked+label{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg input:focus-visible+label{outline:3px solid var(--accent);outline-offset:-3px}
+.pulse-box{border-left:4px solid;padding-left:10px;margin-bottom:4px}
+
+.merke{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px;max-width:none}
+.merke h3{margin:0 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.merke p{margin:4px 0;max-width:75ch}
+.kbd{font-family:var(--font-num);font-size:.8rem;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+footer{color:var(--muted);font-size:.82rem}
+@media (max-width:520px){.brand h1{font-size:1.2rem}.checks{grid-template-columns:1fr}.time{min-width:0}}
+</style>
+</head><body>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Überlagerung von Wellen</h1>
+      <span>Physik TG13 · Kapitel 7.2 · Simulation</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Simulation wählen">
+      <button role="tab" id="tab-stoerungen" data-view="stoerungen" aria-selected="true"><span class="no">7.2.1</span>Überlagerung von Störungen</button>
+      <button role="tab" id="tab-stehende-welle" data-view="stehende-welle" aria-selected="false"><span class="no">7.2.2</span>Stehende Welle</button>
+    </nav>
+    <button class="btn" id="fs" type="button" title="Vollbild (Beamer)">⛶ Vollbild</button>
+  </header>
+
+  <!-- ===================== 7.2.1 Störungen ===================== -->
+  <section class="view" id="view-stoerungen" role="tabpanel" aria-labelledby="tab-stoerungen">
+    <div class="main">
+      <div class="stage">
+        <div class="legend">
+          <span><i style="background:var(--w1)"></i>Störung 1 (läuft nach rechts)</span>
+          <span><i style="background:var(--w2)"></i>Störung 2 (läuft nach links)</span>
+          <span><i style="background:var(--sum);height:5px"></i>Resultierende y = y₁ + y₂</span>
+          <span class="hint">Messpunkt: in die Grafik klicken oder ziehen</span>
+        </div>
+        <canvas id="cvA" aria-label="Zeichnung der beiden Störungen und ihrer Überlagerung"></canvas>
+        <div class="transport">
+          <button class="btn" id="a-reset" type="button" title="Zurück auf Anfang">⟲</button>
+          <button class="btn" id="a-back" type="button" title="Schritt zurück">◀︎ Schritt</button>
+          <button class="btn primary" id="a-play" type="button">▶︎ Start</button>
+          <button class="btn" id="a-fwd" type="button" title="Schritt vor">Schritt ▶︎</button>
+          <input type="range" id="a-time" min="0" max="1000" step="1" value="0" aria-label="Zeitpunkt">
+          <span class="time" id="a-tout">t = 0,0 s</span>
+        </div>
+      </div>
+      <div class="probe" aria-live="polite">
+        <b>Messpunkt</b>
+        <span class="num" id="a-px">x = 50 cm</span>
+        <span class="num c1" id="a-py1">y₁ = 0,0 cm</span>
+        <span class="num c2" id="a-py2">y₂ = 0,0 cm</span>
+        <span class="num cs" id="a-py">y = y₁ + y₂ = 0,0 cm</span>
+      </div>
+      <div class="merke">
+        <h3>Merke</h3>
+        <p>Die Störungen überlagern sich und durchdringen sich ungestört (<b>Interferenz</b>). An jeder Stelle werden Elongation und Schnelle der Einzelstörungen vektoriell addiert.</p>
+        <p>Berg trifft auf Berg: <b>Verstärkung, konstruktive Interferenz</b>. Berg trifft auf gleich großes Tal: <b>Auslöschung, destruktive Interferenz</b>.</p>
+      </div>
+    </div>
+
+    <aside class="panel" aria-label="Einstellungen Störungen">
+      <h2>Versuch wählen</h2>
+      <div class="presets">
+        <button class="btn" type="button" data-preset="kon">Berg + Berg</button>
+        <button class="btn" type="button" data-preset="des">Berg + Tal</button>
+        <button class="btn" type="button" data-preset="ungl">Ungleiche Störungen</button>
+        <button class="btn" type="button" data-preset="form">Verschiedene Formen</button>
+      </div>
+
+      <h2><i style="background:var(--w1)"></i>Störung 1 →</h2>
+      <div class="pulse-box" style="border-color:var(--w1)">
+        <div class="ctl"><label for="a-s1">Form</label><span></span>
+          <select id="a-s1"><option value="sin">Halbe Sinuskurve</option><option value="tri">Dreieck</option><option value="rect">Rechteck</option><option value="gauss">Glockenkurve</option><option value="asym">Unsymmetrisch</option></select></div>
+        <div class="ctl"><label for="a-a1">Höhe ŷ₁ (− = Tal)</label><output id="a-a1-o"></output><input type="range" id="a-a1" min="-3" max="3" step="0.1" value="2"></div>
+        <div class="ctl"><label for="a-b1">Breite b₁</label><output id="a-b1-o"></output><input type="range" id="a-b1" min="6" max="36" step="1" value="16"></div>
+      </div>
+
+      <h2><i style="background:var(--w2)"></i>Störung 2 ←</h2>
+      <div class="pulse-box" style="border-color:var(--w2)">
+        <div class="ctl"><label for="a-s2">Form</label><span></span>
+          <select id="a-s2"><option value="sin">Halbe Sinuskurve</option><option value="tri">Dreieck</option><option value="rect">Rechteck</option><option value="gauss">Glockenkurve</option><option value="asym">Unsymmetrisch</option></select></div>
+        <div class="ctl"><label for="a-a2">Höhe ŷ₂ (− = Tal)</label><output id="a-a2-o"></output><input type="range" id="a-a2" min="-3" max="3" step="0.1" value="2"></div>
+        <div class="ctl"><label for="a-b2">Breite b₂</label><output id="a-b2-o"></output><input type="range" id="a-b2" min="6" max="36" step="1" value="16"></div>
+      </div>
+
+      <h2>Ausbreitung</h2>
+      <div class="ctl"><label for="a-c">Ausbreitungsgeschwindigkeit c</label><output id="a-c-o"></output><input type="range" id="a-c" min="2" max="25" step="1" value="8"></div>
+
+      <h2>Anzeige</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="a-sh1" checked> Störung 1</label>
+        <label><input type="checkbox" id="a-sh2" checked> Störung 2</label>
+        <label><input type="checkbox" id="a-shs" checked> Resultierende</label>
+        <label><input type="checkbox" id="a-dots"> Oszillatoren</label>
+        <label><input type="checkbox" id="a-arr"> Schnelle-Pfeile</label>
+        <label><input type="checkbox" id="a-zone" checked> Überlagerungs­bereich</label>
+      </div>
+      <h2>Darstellung</h2>
+      <div class="seg" role="radiogroup" aria-label="Darstellung">
+        <input type="radio" name="a-lay" id="a-lay-t" value="together" checked><label for="a-lay-t">Gemeinsam</label>
+        <input type="radio" name="a-lay" id="a-lay-s" value="split"><label for="a-lay-s">Untereinander</label>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== 7.2.2 Stehende Welle ===================== -->
+  <section class="view" id="view-stehende-welle" role="tabpanel" aria-labelledby="tab-stehende-welle" hidden>
+    <div class="main">
+      <div class="stage">
+        <div class="legend">
+          <span><i style="background:var(--w1)"></i>Welle 1 (läuft nach rechts)</span>
+          <span><i style="background:var(--w2)"></i>Welle 2 (läuft nach links)</span>
+          <span><i style="background:var(--sum);height:5px"></i>Resultierende</span>
+          <span><b style="color:var(--node)">K</b>&nbsp;Knoten</span>
+          <span><b style="color:var(--anti)">B</b>&nbsp;Bauch</span>
+        </div>
+        <canvas id="cvB" aria-label="Zeichnung der zwei gegenläufigen Wellen und der stehenden Welle"></canvas>
+        <div class="transport">
+          <button class="btn" id="b-reset" type="button" title="Zurück auf Anfang">⟲</button>
+          <button class="btn" id="b-back" type="button" title="⅛ Periode zurück">◀︎ T/8</button>
+          <button class="btn primary" id="b-play" type="button">▶︎ Start</button>
+          <button class="btn" id="b-fwd" type="button" title="⅛ Periode vor">T/8 ▶︎</button>
+          <span class="time" id="b-tout" style="margin-left:auto">t = 0 T</span>
+        </div>
+      </div>
+      <div class="probe" aria-live="polite">
+        <b>Messpunkt</b>
+        <span class="num" id="b-px">x = 50 cm</span>
+        <span class="num c1" id="b-py1">y₁ = 0,0 cm</span>
+        <span class="num c2" id="b-py2">y₂ = 0,0 cm</span>
+        <span class="num cs" id="b-py">y = 0,0 cm</span>
+        <span class="num" id="b-pamp">Schwingungsamplitude: 0,0 cm</span>
+      </div>
+      <div class="merke">
+        <h3>Merke</h3>
+        <p>Eine <b>stehende Welle</b> entsteht aus der Überlagerung zweier gegenläufiger Wellen gleicher Frequenz. An den <b>Schwingungsknoten (K)</b> sind die Oszillatoren zu keinem Zeitpunkt ausgelenkt, an den <b>Schwingungsbäuchen (B)</b> ist die Amplitude maximal (2ŷ). Knoten und Bäuche sind ortsfest.</p>
+        <p>Benachbarte Knoten haben den Abstand <b>λ/2</b>, ebenso benachbarte Bäuche. Zwischen zwei Knoten schwingen alle Oszillatoren gleichphasig, nur mit verschiedener Amplitude. Oszillatoren in benachbarten Bäuchen schwingen gegenphasig.</p>
+      </div>
+    </div>
+
+    <aside class="panel" aria-label="Einstellungen stehende Welle">
+      <h2>Start</h2>
+      <div class="seg" role="radiogroup" aria-label="Startzustand">
+        <input type="radio" name="b-mode" id="b-mode-s" value="steady" checked><label for="b-mode-s">Wellen überlagert</label>
+        <input type="radio" name="b-mode" id="b-mode-b" value="build"><label for="b-mode-b">Wellen laufen ein</label>
+      </div>
+
+      <h2>Wellen</h2>
+      <div class="ctl"><label for="b-amp">Amplitude ŷ (je Welle)</label><output id="b-amp-o"></output><input type="range" id="b-amp" min="0.5" max="2" step="0.1" value="1.5"></div>
+      <div class="ctl"><label for="b-lam">Wellenlänge λ</label><output id="b-lam-o"></output><input type="range" id="b-lam" min="10" max="80" step="2" value="40"></div>
+      <div class="ctl"><label for="b-f">Frequenz f (Zeitlupe)</label><output id="b-f-o"></output><input type="range" id="b-f" min="0.1" max="1" step="0.05" value="0.4"></div>
+      <div class="probe" style="padding:8px 10px;font-size:.95rem;border-radius:8px;background:var(--chip)">
+        <span class="num" id="b-info">c = λ·f = 16 cm/s · T = 2,5 s</span>
+      </div>
+
+      <h2>Anzeige</h2>
+      <div class="checks">
+        <label><input type="checkbox" id="b-sh1" checked> Welle 1</label>
+        <label><input type="checkbox" id="b-sh2" checked> Welle 2</label>
+        <label><input type="checkbox" id="b-shs" checked> Resultierende</label>
+        <label><input type="checkbox" id="b-kb" checked> Knoten &amp; Bäuche</label>
+        <label><input type="checkbox" id="b-dim" checked> Abstand λ/2</label>
+        <label><input type="checkbox" id="b-env"> Einhüllende</label>
+        <label><input type="checkbox" id="b-dots" checked> Oszillatoren</label>
+        <label><input type="checkbox" id="b-arr"> Schnelle-Pfeile</label>
+      </div>
+      <h2>Darstellung</h2>
+      <div class="seg" role="radiogroup" aria-label="Darstellung">
+        <input type="radio" name="b-lay" id="b-lay-t" value="together" checked><label for="b-lay-t">Gemeinsam</label>
+        <input type="radio" name="b-lay" id="b-lay-s" value="split"><label for="b-lay-s">Untereinander</label>
+      </div>
+    </aside>
+  </section>
+
+  <footer>Tastatur: <span class="kbd">Leertaste</span> Start/Pause · <span class="kbd">←</span> <span class="kbd">→</span> Schritt. Die Grafik zeigt Auslenkungen überhöht; Pfeillängen sind proportional zur Schnelle.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=(v,d=1)=>{ if(Math.abs(v)<0.5*Math.pow(10,-d)) v=0; return v.toFixed(d).replace('.',',').replace('-','−'); };
+const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function colors(){
+  const s=getComputedStyle(document.documentElement), g=n=>s.getPropertyValue(n).trim();
+  return {bg:g('--surface'),ink:g('--ink'),muted:g('--muted'),line:g('--line'),grid:g('--grid'),w1:g('--w1'),w2:g('--w2'),sum:g('--sum'),node:g('--node'),anti:g('--anti'),accent:g('--accent'),shade:g('--shade'),ui:g('--font-ui'),num:g('--font-num')};
+}
+function prep(cv){
+  const r=cv.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,W:r.width,H:r.height};
+}
+function arrow(ctx,x,y0,y1,col,w){
+  const len=y1-y0; if(Math.abs(len)<3) return;
+  const hd=Math.min(9,Math.abs(len)*0.5), dir=Math.sign(len);
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w;
+  ctx.beginPath(); ctx.moveTo(x,y0); ctx.lineTo(x,y1-dir*hd*0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x,y1); ctx.lineTo(x-hd*0.55,y1-dir*hd); ctx.lineTo(x+hd*0.55,y1-dir*hd); ctx.closePath(); ctx.fill();
+}
+function niceStep(range){ const raw=range/4, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
+
+/* Gemeinsamer Zeichner. m liefert: L, yMax, layout, show, at(x)->{y1,y2,on1,on2,v1,v2}, labels, dotStep, arrowK, probeX, under(p), over(p) */
+function render(cv,m,st){
+  const C=colors(); const {ctx,W,H}=prep(cv);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  const small=W<560;
+  const padL=small?44:62, padR=small?12:22, padT=small?10:14, padB=small?34:42;
+  let kinds=[['w1','w2','sum'].filter(k=>m.show[k])];
+  if(m.layout==='split'){ kinds=['w1','w2','sum'].filter(k=>m.show[k]).map(k=>[k]); }
+  if(!kinds.length||!kinds[0].length) kinds=[['sum']];
+  const gap=m.layout==='split'?14:0, n=kinds.length, ph=(H-padT-padB-gap*(n-1))/n;
+  const x0=padL,x1=W-padR;
+  st.map={x0,x1,L:m.L};
+  const X=x=>x0+(x/m.L)*(x1-x0);
+  const fs=small?11:13;
+  // Abtastung einmal je Pixel
+  const N=Math.max(2,Math.round(x1-x0)), S=new Array(N+1);
+  for(let i=0;i<=N;i++){ const x=i/N*m.L; S[i]=m.at(x); S[i].x=x; S[i].y=(S[i].on1?S[i].y1:0)+(S[i].on2?S[i].y2:0); }
+  const panels=[];
+  kinds.forEach((ks,pi)=>{
+    const y0=padT+pi*(ph+gap), y1=y0+ph, mid=(y0+y1)/2, half=ph/2-6;
+    const Y=y=>mid-y/m.yMax*half;
+    const p={ctx,C,X,Y,x0,x1,y0,y1,ks,last:pi===n-1,fs,small};
+    panels.push(p);
+    // Raster
+    ctx.save(); ctx.beginPath(); ctx.rect(x0,y0,x1-x0,y1-y0); ctx.clip();
+    ctx.strokeStyle=C.grid; ctx.lineWidth=1;
+    const xs=m.L/(small?5:10);
+    for(let x=0;x<=m.L+1e-9;x+=xs){ctx.beginPath();ctx.moveTo(Math.round(X(x))+.5,y0);ctx.lineTo(Math.round(X(x))+.5,y1);ctx.stroke();}
+    const ys=niceStep(m.yMax*2);
+    for(let y=-Math.floor(m.yMax/ys)*ys;y<=m.yMax+1e-9;y+=ys){ctx.beginPath();ctx.moveTo(x0,Math.round(Y(y))+.5);ctx.lineTo(x1,Math.round(Y(y))+.5);ctx.stroke();}
+    ctx.restore();
+    ctx.strokeStyle=C.line; ctx.lineWidth=1; ctx.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);
+    // Achse y=0
+    ctx.strokeStyle=C.muted; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0,Y(0)); ctx.lineTo(x1,Y(0)); ctx.stroke();
+    // y-Beschriftung
+    ctx.fillStyle=C.muted; ctx.font=`${fs}px ${C.num}`; ctx.textAlign='right'; ctx.textBaseline='middle';
+    for(let y=-Math.floor(m.yMax/ys)*ys;y<=m.yMax+1e-9;y+=ys){ if(Math.abs(Y(y)-y0)<6||Math.abs(Y(y)-y1)<6) continue; ctx.fillText(fmt(y,ys<1?1:0),x0-6,Y(y)); }
+    if(pi===0){ ctx.textAlign='left'; ctx.textBaseline='top'; ctx.font=`${fs}px ${C.ui}`; ctx.fillText('y in cm',4,y0); }
+    if(p.last){
+      ctx.textAlign='center'; ctx.textBaseline='top'; ctx.font=`${fs}px ${C.num}`;
+      for(let x=0;x<=m.L+1e-9;x+=xs) ctx.fillText(fmt(x,0),X(x),y1+6);
+      ctx.textAlign='right'; ctx.font=`${fs}px ${C.ui}`; ctx.fillText('x in cm',x1,y1+6+fs+4);
+    }
+    if(m.layout==='split'){
+      const k=ks[0]; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.font=`700 ${fs+2}px ${C.ui}`; ctx.fillStyle=C[k];
+      ctx.fillText(m.labels[k],x0+8,y0+6);
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(x0,y0,x1-x0,y1-y0); ctx.clip();
+    m.under&&m.under(p,S);
+    // Kurven
+    const draw=(k)=>{
+      const col=C[k], w=k==='sum'?(small?3:4):(small?2:2.6);
+      ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineJoin='round'; ctx.lineCap='round';
+      ctx.beginPath(); let pen=false;
+      for(let i=0;i<=N;i++){ const s=S[i]; const on=k==='w1'?s.on1:k==='w2'?s.on2:(s.on1||s.on2);
+        if(!on){pen=false;continue;}
+        const v=k==='w1'?s.y1:k==='w2'?s.y2:s.y, px=X(s.x), py=Y(v);
+        if(!pen){ctx.moveTo(px,py);pen=true;} else ctx.lineTo(px,py); }
+      ctx.stroke();
+    };
+    ks.filter(k=>k!=='sum').forEach(draw); if(ks.includes('sum')) draw('sum');
+    // Oszillatoren + Pfeile
+    if(m.show.dots||m.show.arrows){
+      const Kp=m.arrowK*half/m.yMax;
+      const dstep=m.dotStep*(small?2:1);
+      for(let x=0;x<=m.L+1e-9;x+=dstep){
+        const s=m.at(x); const ysum=(s.on1?s.y1:0)+(s.on2?s.y2:0), vsum=(s.on1?s.v1:0)+(s.on2?s.v2:0);
+        const lim=half*0.9, cl=v=>Math.max(-lim,Math.min(lim,v*Kp));
+        const target=ks.includes('sum')?'sum':ks[0];
+        if(m.show.arrows){
+          ks.forEach(k=>{ if(k==='w1'&&s.on1) arrow(ctx,X(x),Y(s.y1),Y(s.y1)-cl(s.v1),C.w1,ks.length>1?1.6:2.4);
+            if(k==='w2'&&s.on2) arrow(ctx,X(x),Y(s.y2),Y(s.y2)-cl(s.v2),C.w2,ks.length>1?1.6:2.4);
+            if(k==='sum'&&(s.on1||s.on2)) arrow(ctx,X(x),Y(ysum),Y(ysum)-cl(vsum),C.sum,2.6); });
+        }
+        if(m.show.dots){
+          const yy=target==='w1'?s.y1:target==='w2'?s.y2:ysum;
+          const on=target==='w1'?s.on1:target==='w2'?s.on2:(s.on1||s.on2);
+          ctx.fillStyle=on?C[target]:C.muted; ctx.beginPath(); ctx.arc(X(x),Y(on?yy:0),small?3:4.2,0,Math.PI*2); ctx.fill();
+        }
+      }
+    }
+    m.over&&m.over(p,S);
+    ctx.restore();
+  });
+  // Messpunkt
+  const px=X(m.probeX), s=m.at(m.probeX);
+  ctx.save(); ctx.setLineDash([5,5]); ctx.strokeStyle=C.accent; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(px,padT); ctx.lineTo(px,panels[panels.length-1].y1); ctx.stroke(); ctx.restore();
+  panels.forEach(p=>{ p.ks.forEach(k=>{ const on=k==='w1'?s.on1:k==='w2'?s.on2:(s.on1||s.on2); if(!on) return;
+    const v=k==='w1'?s.y1:k==='w2'?s.y2:(s.on1?s.y1:0)+(s.on2?s.y2:0);
+    ctx.fillStyle=C.bg; ctx.strokeStyle=C[k]; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px,p.Y(v),k==='sum'?6.5:5,0,Math.PI*2); ctx.fill(); ctx.stroke(); }); });
+  ctx.fillStyle=C.accent; ctx.beginPath(); ctx.moveTo(px,padT); ctx.lineTo(px-6,padT-8+8); ctx.lineTo(px+6,padT); ctx.fill();
+  return s;
+}
+
+function attachProbe(cv,st,redraw){
+  let down=false;
+  const set=e=>{ const r=cv.getBoundingClientRect(), mp=st.map; if(!mp) return;
+    const x=(e.clientX-r.left-mp.x0)/(mp.x1-mp.x0)*mp.L; st.probeX=Math.max(0,Math.min(mp.L,Math.round(x*2)/2)); redraw(); };
+  cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);set(e);});
+  cv.addEventListener('pointermove',e=>{if(down)set(e);});
+  cv.addEventListener('pointerup',()=>down=false); cv.addEventListener('pointercancel',()=>down=false);
+}
+function bindRange(id,show,on){ const el=$(id),o=$(id+'-o'); const up=()=>{ if(o) o.textContent=show(+el.value); }; el.addEventListener('input',()=>{up();on(+el.value);}); up(); return el; }
+function bindCheck(id,on){ const el=$(id); el.addEventListener('change',()=>on(el.checked)); return el; }
+function bindRadio(name,on){ document.querySelectorAll(`input[name="${name}"]`).forEach(r=>r.addEventListener('change',()=>{ if(r.checked) on(r.value); })); }
+
+/* ================= 7.2.1 Störungen ================= */
+const SH={
+  sin:{f:u=>Math.abs(u)<1?Math.cos(Math.PI*u/2):0,e:1},
+  tri:{f:u=>Math.abs(u)<1?1-Math.abs(u):0,e:1},
+  rect:{f:u=>Math.abs(u)<1?1:0,e:1},
+  gauss:{f:u=>Math.abs(u)<1.8?Math.exp(-3*u*u):0,e:1.8},
+  asym:{f:u=>(u<=-1||u>=1)?0:(u<0.5?(u+1)/1.5:(1-u)/0.5),e:1}
+};
+const A={L:100,c:8,t:0,playing:false,probeX:50,layout:'together',zone:true,
+  p:[{s:'sin',a:2,b:16},{s:'sin',a:2,b:16}],
+  show:{w1:true,w2:true,sum:true,dots:false,arrows:false}};
+function aGeo(){ const h1=A.p[0].b/2*SH[A.p[0].s].e, h2=A.p[1].b/2*SH[A.p[1].s].e;
+  const xs1=2+h1, xs2=A.L-2-h2; return {h1,h2,xs1,xs2,tEnd:Math.max(0.1,(xs2-xs1)/A.c)}; }
+function aAt(x){
+  const g=aGeo(), c1=g.xs1+A.c*A.t, c2=g.xs2-A.c*A.t, P1=A.p[0], P2=A.p[1];
+  const f1=xx=>P1.a*SH[P1.s].f((xx-c1)/(P1.b/2));
+  const f2=xx=>P2.a*SH[P2.s].f(-(xx-c2)/(P2.b/2));
+  const d=0.15;
+  const y1=f1(x), y2=f2(x);
+  const v1=-A.c*(f1(x+d)-f1(x-d))/(2*d), v2=A.c*(f2(x+d)-f2(x-d))/(2*d);
+  return {y1,y2,v1,v2,on1:true,on2:true};
+}
+const cvA=$('cvA');
+function drawA(){
+  const g=aGeo(), c1=g.xs1+A.c*A.t, c2=g.xs2-A.c*A.t;
+  const yMax=Math.max(1.5,Math.abs(A.p[0].a)+Math.abs(A.p[1].a))*1.25;
+  const s=render(cvA,{L:A.L,yMax,layout:A.layout,show:A.show,at:aAt,dotStep:2,arrowK:2.2/A.c,probeX:A.probeX,
+    labels:{w1:'Störung 1 →',w2:'← Störung 2',sum:'Resultierende y = y₁ + y₂'},
+    under:(p)=>{ if(!A.zone) return; const l=Math.max(c1-g.h1,c2-g.h2), r=Math.min(c1+g.h1,c2+g.h2);
+      if(r>l){ p.ctx.fillStyle=p.C.shade; p.ctx.fillRect(p.X(l),p.y0,p.X(r)-p.X(l),p.y1-p.y0);
+        p.ctx.fillStyle=p.C.accent; p.ctx.font=`${p.fs}px ${p.C.ui}`; p.ctx.textAlign='center'; p.ctx.textBaseline='bottom';
+        if(p.last) p.ctx.fillText('Überlagerung',(p.X(l)+p.X(r))/2,p.y1-4); } },
+    over:(p)=>{ const ctx=p.ctx; ctx.font=`700 ${p.fs+3}px ${p.C.ui}`; ctx.textBaseline='middle';
+      const lab=(k,cx,a,txt,al,dx)=>{ if(!p.ks.includes(k)) return; const yl=a>=0?p.Y(a)-18:p.Y(a)+18; ctx.textAlign=al; ctx.fillStyle=p.C[k]; ctx.fillText(txt,p.X(cx)+dx,Math.max(p.y0+12,Math.min(p.y1-12,yl))); };
+      lab('w1',c1,A.p[0].a,'→ c','right',-2); lab('w2',c2,A.p[1].a,'c ←','left',2); }
+  },A);
+  $('a-px').textContent=`x = ${fmt(A.probeX,1)} cm`;
+  $('a-py1').textContent=`y₁ = ${fmt(s.y1,2)} cm`;
+  $('a-py2').textContent=`y₂ = ${fmt(s.y2,2)} cm`;
+  $('a-py').textContent=`y = y₁ + y₂ = ${fmt(s.y1+s.y2,2)} cm`;
+  $('a-tout').textContent=`t = ${fmt(A.t,1)} s`;
+  $('a-time').value=Math.round(A.t/g.tEnd*1000);
+}
+function aSetPlay(on){ A.playing=on; $('a-play').textContent=on?'❚❚ Pause':'▶︎ Start'; if(on) loop(); }
+attachProbe(cvA,A,drawA);
+$('a-play').onclick=()=>{ const g=aGeo(); if(!A.playing&&A.t>=g.tEnd-1e-6) A.t=0; aSetPlay(!A.playing); };
+$('a-reset').onclick=()=>{ aSetPlay(false); A.t=0; drawA(); };
+const aStep=dir=>{ aSetPlay(false); const g=aGeo(); A.t=Math.max(0,Math.min(g.tEnd,A.t+dir*g.tEnd/40)); drawA(); };
+$('a-back').onclick=()=>aStep(-1); $('a-fwd').onclick=()=>aStep(1);
+$('a-time').addEventListener('input',e=>{ aSetPlay(false); A.t=+e.target.value/1000*aGeo().tEnd; drawA(); });
+const aClamp=()=>{ A.t=Math.min(A.t,aGeo().tEnd); };
+[0,1].forEach(i=>{ const n=i+1;
+  $('a-s'+n).addEventListener('change',e=>{A.p[i].s=e.target.value;aClamp();drawA();});
+  bindRange('a-a'+n,v=>`${fmt(v,1)} cm`,v=>{A.p[i].a=v;drawA();});
+  bindRange('a-b'+n,v=>`${fmt(v,0)} cm`,v=>{A.p[i].b=v;aClamp();drawA();});
+});
+bindRange('a-c',v=>`${fmt(v,0)} cm/s`,v=>{ const fr=A.t/aGeo().tEnd; A.c=v; A.t=fr*aGeo().tEnd; drawA(); });
+bindCheck('a-sh1',v=>{A.show.w1=v;drawA();}); bindCheck('a-sh2',v=>{A.show.w2=v;drawA();}); bindCheck('a-shs',v=>{A.show.sum=v;drawA();});
+bindCheck('a-dots',v=>{A.show.dots=v;drawA();}); bindCheck('a-arr',v=>{A.show.arrows=v;drawA();}); bindCheck('a-zone',v=>{A.zone=v;drawA();});
+bindRadio('a-lay',v=>{A.layout=v;drawA();});
+const PRE={kon:[['sin',2,16],['sin',2,16]],des:[['sin',2,16],['sin',-2,16]],ungl:[['tri',2.5,22],['sin',-1.2,12]],form:[['asym',2.2,24],['rect',1.2,14]]};
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const pr=PRE[b.dataset.preset]; aSetPlay(false); A.t=0;
+  pr.forEach((q,i)=>{ const n=i+1; A.p[i]={s:q[0],a:q[1],b:q[2]}; $('a-s'+n).value=q[0];
+    $('a-a'+n).value=q[1]; $('a-a'+n).dispatchEvent(new Event('input')); $('a-b'+n).value=q[2]; $('a-b'+n).dispatchEvent(new Event('input')); });
+  drawA(); }));
+
+/* ================= 7.2.2 Stehende Welle ================= */
+const B={L:100,A:1.5,lam:40,f:0.4,ph:0,playing:false,build:false,probeX:50,layout:'together',kb:true,dim:true,env:false,
+  show:{w1:true,w2:true,sum:true,dots:true,arrows:false}};
+function bWt(){ const k=2*Math.PI/B.lam; return B.build?B.ph:B.ph+k*B.L/2+Math.PI/2; } // ωt
+function bFront(){ return B.build?B.lam*B.ph/(2*Math.PI):Infinity; } // c·t
+function bAt(x){
+  const k=2*Math.PI/B.lam, wt=bWt(), ct=bFront();
+  const a1=wt-k*x, a2=wt-k*(B.L-x);
+  return {y1:B.A*Math.sin(a1),y2:B.A*Math.sin(a2),v1:B.A*Math.cos(a1),v2:B.A*Math.cos(a2),on1:x<=ct,on2:B.L-x<=ct};
+}
+function bOverlap(){ const ct=bFront(); const l=Math.max(0,B.L-ct), r=Math.min(B.L,ct); return r>=l?[l,r]:null; }
+const cvB=$('cvB');
+function drawB(){
+  const yMax=B.A*2*1.3, k=2*Math.PI/B.lam, ov=bOverlap();
+  const s=render(cvB,{L:B.L,yMax,layout:B.layout,show:B.show,at:bAt,dotStep:B.L/50,arrowK:0.5,probeX:B.probeX,
+    labels:{w1:'Welle 1 →',w2:'← Welle 2',sum:'Resultierende: stehende Welle'},
+    under:(p)=>{ const ctx=p.ctx;
+      if(B.env&&ov&&p.ks.includes('sum')){ ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle=p.C.muted; ctx.lineWidth=1.5;
+        [1,-1].forEach(sg=>{ ctx.beginPath(); for(let px=p.X(ov[0]);px<=p.X(ov[1]);px+=2){ const x=(px-p.x0)/(p.x1-p.x0)*B.L; const e=sg*2*B.A*Math.abs(Math.cos(k*(x-B.L/2))); px===p.X(ov[0])?ctx.moveTo(px,p.Y(e)):ctx.lineTo(px,p.Y(e)); } ctx.stroke(); });
+        ctx.restore(); }
+      if(B.build){ const ct=bFront(); ctx.save(); ctx.setLineDash([3,5]); ctx.lineWidth=1.5;
+        if(ct<B.L&&p.ks.some(q=>q==='w1'||q==='sum')){ ctx.strokeStyle=p.C.w1; ctx.beginPath(); ctx.moveTo(p.X(ct),p.y0); ctx.lineTo(p.X(ct),p.y1); ctx.stroke(); }
+        if(ct<B.L&&p.ks.some(q=>q==='w2'||q==='sum')){ ctx.strokeStyle=p.C.w2; ctx.beginPath(); ctx.moveTo(p.X(B.L-ct),p.y0); ctx.lineTo(p.X(B.L-ct),p.y1); ctx.stroke(); }
+        ctx.restore(); }
+      if(B.kb&&ov&&p.ks.includes('sum')){ const half=B.lam/2;
+        ctx.save(); ctx.setLineDash([2,4]); ctx.lineWidth=1.2; ctx.strokeStyle=p.C.anti;
+        for(let n=-40;n<=40;n++){ const x=B.L/2+n*half; if(x<ov[0]-1e-6||x>ov[1]+1e-6) continue; ctx.beginPath(); ctx.moveTo(p.X(x),p.y0+22); ctx.lineTo(p.X(x),p.y1-4); ctx.stroke(); }
+        ctx.restore(); }
+    },
+    over:(p)=>{ const ctx=p.ctx; if(!p.ks.includes('sum')||!ov) return; const half=B.lam/2;
+      if(B.kb){ ctx.textAlign='center'; ctx.font=`700 ${p.fs+3}px ${p.C.ui}`;
+        for(let n=-40;n<=40;n++){
+          const xb=B.L/2+n*half;
+          if(xb>=ov[0]-1e-6&&xb<=ov[1]+1e-6){ ctx.fillStyle=p.C.anti; ctx.textBaseline='top'; ctx.fillText('B',p.X(xb),p.y0+4); }
+          const xk=B.L/2+B.lam/4+n*half;
+          if(xk>=ov[0]-1e-6&&xk<=ov[1]+1e-6){ const X=p.X(xk),Y=p.Y(0);
+            ctx.lineWidth=2.5; ctx.strokeStyle=p.C.node; ctx.fillStyle=p.C.bg; ctx.beginPath(); ctx.arc(X,Y,7,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle=p.C.node; ctx.textBaseline='top'; ctx.fillText('K',X,Y+12); }
+        } }
+      if(B.dim){ const a=B.L/2-B.lam/4, b=B.L/2+B.lam/4;
+        if(a>=ov[0]-1e-6&&b<=ov[1]+1e-6){ const y=p.Y(-2*B.A*1.12), X1=p.X(a), X2=p.X(b);
+          ctx.strokeStyle=p.C.ink; ctx.fillStyle=p.C.ink; ctx.lineWidth=1.5; ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(X1,y); ctx.lineTo(X2,y); ctx.moveTo(X1,y-6); ctx.lineTo(X1,y+6); ctx.moveTo(X2,y-6); ctx.lineTo(X2,y+6); ctx.stroke();
+          [[X1,1],[X2,-1]].forEach(([X,d])=>{ ctx.beginPath(); ctx.moveTo(X,y); ctx.lineTo(X+d*8,y-4); ctx.lineTo(X+d*8,y+4); ctx.fill(); });
+          ctx.font=`700 ${p.fs+1}px ${p.C.ui}`; ctx.textAlign='center'; ctx.textBaseline='bottom';
+          const t=`λ/2 = ${fmt(B.lam/2,0)} cm`, w=ctx.measureText(t).width+8; ctx.fillStyle=p.C.bg; ctx.fillRect((X1+X2)/2-w/2,y-p.fs-6,w,p.fs+4);
+          ctx.fillStyle=p.C.ink; ctx.fillText(t,(X1+X2)/2,y-3); } }
+    }
+  },B);
+  const T=1/B.f, c=B.lam*B.f, ampHere=(s.on1&&s.on2)?2*B.A*Math.abs(Math.cos(k*(B.probeX-B.L/2))):(s.on1||s.on2?B.A:0);
+  $('b-px').textContent=`x = ${fmt(B.probeX,1)} cm`;
+  $('b-py1').textContent=`y₁ = ${s.on1?fmt(s.y1,2):'–'} cm`;
+  $('b-py2').textContent=`y₂ = ${s.on2?fmt(s.y2,2):'–'} cm`;
+  $('b-py').textContent=`y = y₁ + y₂ = ${fmt((s.on1?s.y1:0)+(s.on2?s.y2:0),2)} cm`;
+  $('b-pamp').textContent=`Schwingungsamplitude dort: ${fmt(ampHere,2)} cm`;
+  const tT=B.ph/(2*Math.PI);
+  const eighths=Math.round(tT*8);
+  $('b-tout').textContent=Math.abs(tT*8-eighths)<1e-6?`t = ${eighths%8===0?eighths/8:eighths+'/8'} T`:`t = ${fmt(tT,2)} T`;
+  $('b-info').textContent=`c = λ·f = ${fmt(c,0)} cm/s · T = 1/f = ${fmt(T,2)} s`;
+}
+function bSetPlay(on){ B.playing=on; $('b-play').textContent=on?'❚❚ Pause':'▶︎ Start'; if(on) loop(); }
+attachProbe(cvB,B,drawB);
+$('b-play').onclick=()=>bSetPlay(!B.playing);
+$('b-reset').onclick=()=>{ bSetPlay(false); B.ph=0; drawB(); };
+const bStep=dir=>{ bSetPlay(false); const q=Math.PI/4; B.ph=Math.max(0,(Math.round(B.ph/q)+dir)*q); drawB(); };
+$('b-back').onclick=()=>bStep(-1); $('b-fwd').onclick=()=>bStep(1);
+bindRange('b-amp',v=>`${fmt(v,1)} cm`,v=>{B.A=v;drawB();});
+bindRange('b-lam',v=>`${fmt(v,0)} cm`,v=>{B.lam=v;drawB();});
+bindRange('b-f',v=>`${fmt(v,2)} Hz`,v=>{B.f=v;drawB();});
+bindCheck('b-sh1',v=>{B.show.w1=v;drawB();}); bindCheck('b-sh2',v=>{B.show.w2=v;drawB();}); bindCheck('b-shs',v=>{B.show.sum=v;drawB();});
+bindCheck('b-kb',v=>{B.kb=v;drawB();}); bindCheck('b-dim',v=>{B.dim=v;drawB();}); bindCheck('b-env',v=>{B.env=v;drawB();});
+bindCheck('b-dots',v=>{B.show.dots=v;drawB();}); bindCheck('b-arr',v=>{B.show.arrows=v;drawB();});
+bindRadio('b-lay',v=>{B.layout=v;drawB();});
+bindRadio('b-mode',v=>{ B.build=v==='build'; bSetPlay(false); B.ph=0; drawB(); });
+
+/* ================= Ablauf ================= */
+let view='stoerungen', last=0, raf=0;
+function loop(){ if(raf) return; last=performance.now(); raf=requestAnimationFrame(tick); }
+function tick(now){
+  raf=0; const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(view==='stoerungen'&&A.playing){ const g=aGeo(); A.t+=dt; if(A.t>=g.tEnd){A.t=g.tEnd; aSetPlay(false);} drawA(); }
+  if(view==='stehende-welle'&&B.playing){ B.ph+=2*Math.PI*B.f*dt; drawB(); }
+  if((view==='stoerungen'&&A.playing)||(view==='stehende-welle'&&B.playing)) raf=requestAnimationFrame(tick);
+}
+function show(v){
+  if(v!=='stoerungen'&&v!=='stehende-welle') v='stoerungen';
+  view=v;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.view===v)));
+  $('view-stoerungen').hidden=v!=='stoerungen'; $('view-stehende-welle').hidden=v!=='stehende-welle';
+  redraw(); if(A.playing||B.playing) loop();
+}
+function redraw(){ if(view==='stoerungen') drawA(); else drawB(); }
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{ try{ history.replaceState(null,'','#'+b.dataset.view); }catch(e){} show(b.dataset.view); }));
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+window.addEventListener('resize',redraw);
+if(window.ResizeObserver){ new ResizeObserver(redraw).observe(cvA); new ResizeObserver(redraw).observe(cvB); }
+if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts&&document.fonts.ready.then(redraw);
+$('fs').onclick=()=>{ const el=$('app'); try{ if(document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen&&el.requestFullscreen().catch(()=>{}); }catch(e){} };
+document.addEventListener('fullscreenchange',()=>setTimeout(redraw,50));
+document.addEventListener('keydown',e=>{
+  const tg=e.target.tagName; if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA') return;
+  if(e.key===' '){ if(tg==='BUTTON') return; e.preventDefault(); (view==='stoerungen'?$('a-play'):$('b-play')).click(); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); view==='stoerungen'?aStep(1):bStep(1); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); view==='stoerungen'?aStep(-1):bStep(-1); }
+});
+show(location.hash.slice(1)||'stoerungen');
+})();
+</script>
+</body></html>
