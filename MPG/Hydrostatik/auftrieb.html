@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auftrieb – Simulation</title>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<style>
+/* VOICE: ruhig, sachlich, Unterricht – die Tafel wird lebendig
+   IDEA: das Tafelbild „Auftrieb“ selbst, mit Kreide, aber beweglich
+   PICTURE: Gefäß mit Quader, Maßlinien h1/h2/h, Druckkräfte, Kräftebilanz
+   COLOUR+TYPE: Tafelgrün, Kreideweiß, Pink für Kräfte, Gelb h, Blau h2; Atkinson Hyperlegible (selbst gehostet)
+   LAYOUT: Figur groß links, Regler rechts; darunter Rechenweg + Diagramm, dann Aufträge */
+:root{color-scheme:dark;--bg:#264236;--bd:#1d3529;--pan:#2d4d3f;--ink:#eef0e8;--dim:#b9c7bd;--pk:#f39ab2;--ye:#f2e27d;--bl:#9cc8f0;--line:#4e6d5e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.chalk{font-family:"Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2{font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top h1{font-size:clamp(34px,5vw,50px);display:inline-block;border-bottom:3px double var(--ye);padding-bottom:4px}
+.top p{margin:10px 0 0;color:var(--dim);max-width:68ch}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.board{background:var(--bd);border:10px solid #8a7a5c;border-radius:6px;box-shadow:inset 0 0 60px #0006}
+.board svg{display:block;width:100%;height:auto;touch-action:none}
+.pan{background:var(--pan);border-radius:8px;padding:18px}
+.res{font-size:clamp(28px,4vw,40px);line-height:1.1}
+.res small{display:block;font-size:17px;color:var(--dim);margin-top:6px;font-family:"Atkinson Hyperlegible",sans-serif}
+.st{margin:10px 0 4px;padding:8px 12px;border-radius:6px;background:#0003;font-weight:600}
+.ctl{display:grid;gap:12px;margin-top:14px}
+label{display:grid;gap:4px;font-size:15px}
+label b{font-weight:600}
+label span.v{float:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ye)}
+select,input[type=range]{width:100%;font:16px "Atkinson Hyperlegible",sans-serif}
+select{min-height:44px;background:var(--bd);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 10px}
+input[type=range]{accent-color:var(--pk);height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{min-height:44px;padding:0 18px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:700 18px "Atkinson Hyperlegible",sans-serif;cursor:pointer}
+button.pri{background:var(--pk);border-color:var(--pk);color:#2a1820}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ye);outline-offset:2px}
+.chk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}
+.chk label{display:flex;align-items:center;gap:6px;min-height:32px}
+.hint{font-size:13px;color:var(--dim);margin:8px 0 0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band top"><div class="wrap">
+  <h1 class="chalk">Auftrieb</h1>
+  <p>Ein Quader (Grundfläche A, Höhe h) taucht in eine Flüssigkeit. Der Schweredruck p = ρ·g·h ist unten größer als oben – die Differenz der Kräfte auf die Grundflächen ist die Auftriebskraft. Ziehe den Körper mit der Maus/dem Finger oder lass ihn los.</p>
+  <div class="main">
+    <div class="board"><svg id="fig" viewBox="0 0 680 590" role="img" aria-label="Gefäß mit eingetauchtem Quader und Kraftpfeilen"></svg></div>
+    <div class="pan">
+      <div class="res chalk" id="res"></div>
+      <div class="st" id="st"></div>
+      <div class="ctl">
+        <label><b>Flüssigkeit</b>
+          <select id="fl">
+            <option value="1000" data-c="#5aa9e6">Wasser (1000 kg/m³)</option>
+            <option value="1025" data-c="#3f8fc4">Meerwasser (1025 kg/m³)</option>
+            <option value="790" data-c="#a6dbe6">Spiritus (790 kg/m³)</option>
+            <option value="920" data-c="#d9b44a">Speiseöl (920 kg/m³)</option>
+            <option value="1260" data-c="#b7c4ea">Glycerin (1260 kg/m³)</option>
+            <option value="13546" data-c="#a8adb5">Quecksilber (13546 kg/m³)</option>
+          </select></label>
+        <label><b>Material des Körpers</b>
+          <select id="mat">
+            <option value="470">Holz, Fichte (470 kg/m³)</option>
+            <option value="917">Eis (917 kg/m³)</option>
+            <option value="1000">wie Wasser (1000 kg/m³)</option>
+            <option value="2700" selected>Aluminium (2700 kg/m³)</option>
+            <option value="7874">Eisen (7874 kg/m³)</option>
+            <option value="11340">Blei (11340 kg/m³)</option>
+            <option value="x">eigene Dichte …</option>
+          </select></label>
+        <label><span><b>Dichte Körper ρ<sub>K</sub></b><span class="v" id="vrk"></span></span><input type="range" id="rk" min="100" max="12000" step="10"></label>
+        <label><span><b>Grundfläche A</b><span class="v" id="vA"></span></span><input type="range" id="A" min="25" max="400" step="5"></label>
+        <label><span><b>Höhe h</b><span class="v" id="vh"></span></span><input type="range" id="h" min="2" max="30" step="0.5"></label>
+        <label><span><b>Tiefe der Unterseite h<sub>2</sub></b><span class="v" id="vh2"></span></span><input type="range" id="h2" min="0" max="60" step="0.1"></label>
+        <div class="btns"><button class="pri" id="go">Loslassen ▶</button><button id="rs">Zurücksetzen</button></div>
+        <div class="chk">
+          <label><input type="checkbox" id="cS" checked> Seitenkräfte</label>
+          <label><input type="checkbox" id="cM" checked> Maße h₁, h₂, h</label>
+        </div>
+        <p class="hint">Alle Kraftpfeile im selben Maßstab. g = 9,81 m/s², Gefäßtiefe 60 cm, Luftdruck nicht berücksichtigt (wirkt oben und unten gleich).</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+.two h2{font-size:32px;margin-bottom:10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{background:var(--pan);border-radius:6px;padding:8px 12px;overflow-x:auto}
+.steps li i{color:var(--dim);font-style:normal;font-size:14px;display:block}
+.steps .k{color:var(--pk);font-weight:600}
+.cfig{background:var(--bd);border-radius:8px;padding:8px}
+.cfig svg{display:block;width:100%;height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--dim);margin-top:8px}
+.leg span::before{content:"";display:inline-block;width:22px;height:0;border-top:3px solid var(--c);vertical-align:middle;margin-right:6px}
+.leg span.d::before{border-top-style:dashed}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--bd)"><div class="wrap two">
+  <div><h2 class="chalk">Rechenweg</h2><ol class="steps" id="steps"></ol></div>
+  <div><h2 class="chalk">Kräfte über der Eintauchtiefe</h2>
+    <div class="cfig"><svg id="ch" viewBox="0 0 640 280" aria-label="Diagramm Kräfte gegen Tiefe der Unterseite"></svg></div>
+    <div class="leg"><span style="--c:var(--pk)">Auftriebskraft F<sub>A</sub> = F₂ − F₁</span><span style="--c:var(--ye)">Gewichtskraft F<sub>G</sub></span><span class="d" style="--c:var(--bl)">F₂ (unten)</span><span class="d" style="--c:#eef0e8">F₁ (oben)</span></div>
+    <p class="hint">Solange der Körper teilweise eintaucht, wächst F<sub>A</sub> mit h₂. Ist er ganz eingetaucht, steigen F₁ und F₂ gleich stark – F<sub>A</sub> bleibt konstant.</p>
+  </div>
+</div></section>
+
+<style>
+.tasks{columns:2 320px;column-gap:28px;margin:0;padding-left:22px}
+.tasks li{break-inside:avoid;margin-bottom:10px}
+</style>
+<section class="band"><div class="wrap">
+  <h2 class="chalk" style="font-size:32px;margin-bottom:12px">Beobachtungsaufträge</h2>
+  <ol class="tasks">
+    <li>Ziehe den Aluminiumquader langsam von der Oberfläche bis zum Boden. Wie ändern sich F₁, F₂ und F<sub>A</sub>? Ab wann bleibt F<sub>A</sub> konstant?</li>
+    <li>Verdopple die Grundfläche A bzw. die Höhe h. Wie verändert sich F<sub>A</sub>? Begründe mit F<sub>A</sub> = ρ·g·V.</li>
+    <li>Wähle verschiedene Materialien in Wasser und lass los. Formuliere eine Regel: Wann steigt, schwebt oder sinkt ein Körper?</li>
+    <li>Lass Holz in Wasser und in Spiritus schwimmen. Vergleiche die Eintauchtiefe und erkläre den Unterschied.</li>
+    <li>Wie tief taucht ein Holzquader (ρ = 470 kg/m³, h = 10 cm) in Wasser ein? Rechne nach und überprüfe mit der Simulation.</li>
+    <li>Warum schwimmt sogar Eisen auf Quecksilber? Prüfe es.</li>
+  </ol>
+  <p class="hint" style="margin-top:24px"><a href="../../index.html" style="color:var(--dim)">← alle Simulationen</a> · Inhalte: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" style="color:var(--dim)">CC BY 4.0</a>, Code: MIT – <a href="https://github.com/broeselge/physik-simulationen/blob/main/LICENSE" style="color:var(--dim)">Lizenzhinweise</a></p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const g=9.81,D=60,SY=200,BY=560,S=(BY-SY)/D,CX=330,X0=140,X1=520;
+const st={rhoF:1000,rhoK:2700,A:100,h:10,h2:30,v:0,run:false,drag:null,col:'#5aa9e6'};
+const nf=(x,d)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sig=(x)=>{const a=Math.abs(x);return a>=100?nf(x,1):a>=1?nf(x,2):nf(x,3)};
+
+function calc(h2){
+  const Am=st.A/1e4,h1=h2-st.h;
+  const p2=h2>0?st.rhoF*g*h2/100:0,p1=h1>0?st.rhoF*g*h1/100:0;
+  const F2=p2*Am,F1=p1*Am,FA=F2-F1;
+  const he=Math.min(Math.max(h2,0),st.h),V=Am*he/100,VK=Am*st.h/100;
+  const m=st.rhoK*VK;
+  return{Am,h1,p1,p2,F1,F2,FA,he,V,VK,m,FG:m*g};
+}
+
+function arrow(x1,y1,x2,y2,c,w){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1)return'';
+  const ux=dx/L,uy=dy/L,hl=Math.min(12,L*.6),hw=hl*.55;
+  const bx=x2-ux*hl,by=y2-uy*hl;
+  return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`+
+  `<path d="M${x2},${y2}L${bx-uy*hw},${by+ux*hw}L${bx+uy*hw},${by-ux*hw}Z" fill="${c}"/>`;
+}
+const T=(x,y,s,c,a='start',fs=20)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${fs}" text-anchor="${a}" font-family="Atkinson Hyperlegible,sans-serif">${s}</text>`;
+const sub=(b,s)=>`${b}<tspan font-size="13" dy="4">${s}</tspan><tspan dy="-4"></tspan>`;
+
+function dimLine(x,y1,y2,c,lab){
+  if(y2-y1<4)return'';
+  return arrow(x,(y1+y2)/2,x,y1+1,c,2)+arrow(x,(y1+y2)/2,x,y2-1,c,2)+
+    `<rect x="${x-14}" y="${(y1+y2)/2-11}" width="28" height="20" fill="#1d3529"/>`+T(x,(y1+y2)/2+6,lab,c,'middle',18);
+}
+
+function draw(){
+  const c=calc(st.h2),w=Math.sqrt(st.A)*S,hp=st.h*S;
+  const bot=SY+st.h2*S,top=bot-hp,xl=CX-w/2,xr=CX+w/2,ox=w*.32,oy=-w*.2;
+  const Fref=Math.max(st.rhoF*g*(D/100)*c.Am,c.FG),k=170/Fref;
+  const cap=L=>Math.min(L,330);
+  let s=`<defs><clipPath id="cl"><rect x="${X0}" y="0" width="${X1-X0}" height="${BY}"/></clipPath>
+  <pattern id="ht" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="9" stroke="#eef0e8" stroke-opacity=".35" stroke-width="2"/></pattern></defs>`;
+  // Flüssigkeit
+  s+=`<rect x="${X0}" y="${SY}" width="${X1-X0}" height="${BY-SY}" fill="${st.col}" fill-opacity=".28"/>`;
+  // Körper
+  s+=`<g id="bod" style="cursor:grab">`+
+    `<path d="M${xl},${top}L${xl+ox},${top+oy}L${xr+ox},${top+oy}L${xr},${top}Z" fill="#eef0e8" fill-opacity=".22" stroke="#eef0e8" stroke-width="2"/>`+
+    `<path d="M${xr},${top}L${xr+ox},${top+oy}L${xr+ox},${bot+oy}L${xr},${bot}Z" fill="#eef0e8" fill-opacity=".1" stroke="#eef0e8" stroke-width="2"/>`+
+    `<rect x="${xl}" y="${top}" width="${w}" height="${hp}" fill="url(#ht)" stroke="#eef0e8" stroke-width="2.5"/>`+
+    `<rect x="${xl}" y="${top}" width="${w}" height="${hp}" fill="#fff" fill-opacity="0"/></g>`;
+  // Wasser über dem eingetauchten Teil
+  s+=`<rect x="${X0}" y="${SY}" width="${X1-X0}" height="${BY-SY}" fill="${st.col}" fill-opacity=".16" pointer-events="none"/>`;
+  s+=`<line x1="${X0}" y1="${SY}" x2="${X1}" y2="${SY}" stroke="${st.col}" stroke-width="3"/>`;
+  // Gefäß
+  s+=`<path d="M${X0},120V${BY}H${X1}V120" fill="none" stroke="#eef0e8" stroke-width="3"/>`;
+  s+=`<ellipse cx="${(X0+X1)/2}" cy="120" rx="${(X1-X0)/2}" ry="16" fill="none" stroke="#eef0e8" stroke-width="2" stroke-dasharray="4 6"/>`;
+  s+=T(X1-8,SY-10,'Oberfläche','#b9c7bd','end',17);
+  if(top<SY-4&&c.he>0)s+=T(xr+ox+8,top+oy+18,'','');
+  // A Beschriftung
+  s+=`<line x1="${xr+ox*.6}" y1="${top+oy*.5}" x2="${xr+ox+40}" y2="${top+oy-14}" stroke="#eef0e8" stroke-width="1.5"/>`+T(xr+ox+44,top+oy-10,'A','#eef0e8','start',26);
+  // Seitenkräfte
+  if($('cS').checked&&c.he>0){
+    const y0=Math.max(top,SY);const n=4;
+    for(let i=0;i<n;i++){
+      const y=y0+(bot-y0)*(i+.5)/n,d=(y-SY)/S,L=Math.max(4,45*d/D);
+      s+=arrow(xl-L-4,y,xl-2,y,'#eef0e8',2)+arrow(xr+L+4,y,xr+2,y,'#eef0e8',2);
+    }
+  }
+  // F1, F2
+  s+=`<g clip-path="url(#cl)">`;
+  if(c.F1>0){const L=cap(c.F1*k);s+=arrow(CX+w*.2,top-L,CX+w*.2,top,'#f39ab2',4)+T(CX+w*.2+10,top-Math.max(L,22)/2+4,sub('F','1'),'#f39ab2','start',22);}
+  if(c.F2>0){const L=cap(c.F2*k);s+=arrow(CX-w*.2,bot+L,CX-w*.2,bot,'#f39ab2',4)+T(CX-w*.2-10,bot+Math.max(L,22)/2+8,sub('F','2'),'#f39ab2','end',22);}
+  s+=`</g>`;
+  // Kräftebilanz
+  const bx=608,by=Math.min(Math.max((top+bot)/2,140),470);
+  s+=T(bx,40,'Bilanz','#b9c7bd','middle',18)+`<line x1="${bx}" y1="52" x2="${bx}" y2="575" stroke="#4e6d5e" stroke-dasharray="3 6"/>`;
+  s+=`<line x1="${(X1+8)}" y1="${by}" x2="${bx-6}" y2="${by}" stroke="#4e6d5e" stroke-dasharray="2 5"/>`;
+  const LA=cap(c.FA*k),LG=cap(c.FG*k);
+  if(c.FA>0)s+=arrow(bx,by,bx,by-Math.max(LA,3),'#f39ab2',6)+T(bx+10,by-Math.min(LA,by-60)/2,sub('F','A'),'#f39ab2','start',22);
+  s+=arrow(bx,by,bx,by+Math.max(LG,3),'#f2e27d',6)+T(bx+10,by+Math.min(LG,560-by)/2+8,sub('F','G'),'#f2e27d','start',22);
+  s+=`<circle cx="${bx}" cy="${by}" r="5" fill="#eef0e8"/>`;
+  // Maße
+  if($('cM').checked){
+    s+=`<g stroke-dasharray="6 6" stroke-width="1.5"><line x1="48" y1="${SY}" x2="${X0}" y2="${SY}" stroke="#b9c7bd"/>`+
+      `<line x1="48" y1="${bot}" x2="${xl}" y2="${bot}" stroke="#f2e27d"/><line x1="88" y1="${top}" x2="${xl}" y2="${top}" stroke="#f2e27d"/></g>`;
+    if(st.h2>0)s+=dimLine(60,SY,bot,'#9cc8f0',sub('h','2'));
+    if(c.h1>0)s+=dimLine(100,SY,top,'#eef0e8',sub('h','1'));
+    s+=dimLine(100,top,bot,'#f2e27d','h');
+  }
+  $('fig').innerHTML=s;
+  panel(c);chart(c);
+}
+
+function status(c){
+  if(st.h2<=0)return['Körper nicht eingetaucht → F_A = 0, er fällt.','#f2e27d'];
+  const d=c.FA-c.FG,r=Math.abs(d)/c.FG;
+  if(r<.005)return[c.he<st.h?'Gleichgewicht: Der Körper schwimmt (F_A = F_G).':'Gleichgewicht: Der Körper schwebt (F_A = F_G).','#9fe3b0'];
+  if(d>0)return[`F_A > F_G → der Körper steigt (resultierende Kraft ${sig(d)} N nach oben).`,'#f39ab2'];
+  if(st.h2>=D-1e-6)return[`Liegt am Boden. Der Boden trägt ${sig(-d)} N.`,'#b9c7bd'];
+  return[`F_A < F_G → der Körper sinkt (resultierende Kraft ${sig(-d)} N nach unten).`,'#f2e27d'];
+}
+
+function panel(c){
+  $('res').innerHTML=`<span style="color:var(--pk)">F<sub>A</sub> = ${sig(c.FA)} N</span><br><span style="color:var(--ye)">F<sub>G</sub> = ${sig(c.FG)} N</span><small>V<sub>eingetaucht</sub> = ${nf(c.V*1e6,0)} cm³ von ${nf(c.VK*1e6,0)} cm³</small>`;
+  const [t,col]=status(c);$('st').innerHTML=t.replace(/F_A/g,'F<sub>A</sub>').replace(/F_G/g,'F<sub>G</sub>');$('st').style.color=col;
+  $('vrk').textContent=nf(st.rhoK,0)+' kg/m³';$('vA').textContent=nf(st.A,0)+' cm²';$('vh').textContent=nf(st.h,1)+' cm';$('vh2').textContent=nf(st.h2,1)+' cm';
+  $('h2').value=st.h2;
+  const rF=nf(st.rhoF,0)+' kg/m³',gg='9,81 m/s²',Am=nf(c.Am,4)+' m²';
+  const L=[];
+  L.push(c.h1>0?`h₁ = h₂ − h = ${nf(st.h2,1)} cm − ${nf(st.h,1)} cm = <b>${nf(c.h1,1)} cm</b>`
+    :`h₁ = h₂ − h = ${nf(st.h2,1)} cm − ${nf(st.h,1)} cm = ${nf(c.h1,1)} cm ≤ 0<i>Die Oberseite ist nicht in der Flüssigkeit → F₁ = 0, eingetaucht ist nur h₂ = ${nf(c.he,1)} cm.</i>`);
+  L.push(`p₂ = ρ<sub>Fl</sub>·g·h₂ = ${rF} · ${gg} · ${nf(Math.max(st.h2,0)/100,3)} m = ${nf(c.p2,0)} Pa<br>F₂ = p₂·A = ${nf(c.p2,0)} Pa · ${Am} = <b>${sig(c.F2)} N</b>`);
+  if(c.h1>0)L.push(`p₁ = ρ<sub>Fl</sub>·g·h₁ = ${rF} · ${gg} · ${nf(c.h1/100,3)} m = ${nf(c.p1,0)} Pa<br>F₁ = p₁·A = ${nf(c.p1,0)} Pa · ${Am} = <b>${sig(c.F1)} N</b>`);
+  L.push(`<span class="k">F<sub>A</sub> = F₂ − F₁ = ${sig(c.F2)} N − ${sig(c.F1)} N = ${sig(c.FA)} N</span>`);
+  L.push(`Kontrolle: V = A·h<sub>eingetaucht</sub> = ${Am} · ${nf(c.he/100,3)} m = ${nf(c.V*1e6,0)} cm³<br>F<sub>A</sub> = ρ<sub>Fl</sub>·g·V = ${rF} · ${gg} · ${nf(c.V,6)} m³ = ${sig(c.FA)} N<i>≙ Gewichtskraft der verdrängten Flüssigkeit, m<sub>Fl</sub> = ρ<sub>Fl</sub>·V = ${sig(st.rhoF*c.V)} kg</i>`);
+  L.push(`F<sub>G</sub> = ρ<sub>K</sub>·V<sub>K</sub>·g = ${nf(st.rhoK,0)} kg/m³ · ${nf(c.VK,6)} m³ · ${gg} = <b style="color:var(--ye)">${sig(c.FG)} N</b>`);
+  L.push(`<b>Vergleich:</b> ${t.replace(/F_A/g,'F<sub>A</sub>').replace(/F_G/g,'F<sub>G</sub>')}`);
+  $('steps').innerHTML=L.map(x=>`<li>${x}</li>`).join('');
+}
+
+function nice(m){const p=10**Math.floor(Math.log10(m/5));return [1,2,2.5,5,10].map(f=>f*p).find(s=>m/s<=6)}
+function chart(c){
+  const W=640,H=280,l=56,r=16,t=14,b=44,iw=W-l-r,ih=H-t-b;
+  const f=h2=>{const Am=c.Am,F2=st.rhoF*g*h2/100*Am,F1=st.rhoF*g*Math.max(h2-st.h,0)/100*Am;return[F1,F2,F2-F1]};
+  const ym=Math.max(f(D)[1],c.FG)*1.08,X=x=>l+x/D*iw,Y=y=>t+ih-y/ym*ih;
+  let s='';const ys=nice(ym);
+  for(let y=0;y<=ym;y+=ys)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#4e6d5e"/><text x="${l-8}" y="${Y(y)+5}" fill="#b9c7bd" font-size="14" text-anchor="end">${nf(y,ys<1?1:0)}</text>`;
+  for(let x=0;x<=D;x+=10)s+=`<text x="${X(x)}" y="${H-b+20}" fill="#b9c7bd" font-size="14" text-anchor="middle">${x}</text>`;
+  s+=`<text x="${W-r}" y="${H-6}" fill="#b9c7bd" font-size="14" text-anchor="end">Tiefe der Unterseite h₂ in cm</text><text x="16" y="${t+ih/2}" fill="#b9c7bd" font-size="14" text-anchor="middle" transform="rotate(-90 16 ${t+ih/2})">F in N</text>`;
+  const pts=i=>{let p=[];for(let x=0;x<=D;x+=.5)p.push(`${X(x)},${Y(f(x)[i])}`);return p.join(' ')};
+  s+=`<polyline points="${pts(0)}" fill="none" stroke="#eef0e8" stroke-width="2" stroke-dasharray="6 5"/>`;
+  s+=`<polyline points="${pts(1)}" fill="none" stroke="#9cc8f0" stroke-width="2" stroke-dasharray="6 5"/>`;
+  s+=`<line x1="${l}" x2="${W-r}" y1="${Y(c.FG)}" y2="${Y(c.FG)}" stroke="#f2e27d" stroke-width="3"/>`;
+  s+=`<polyline points="${pts(2)}" fill="none" stroke="#f39ab2" stroke-width="4"/>`;
+  if(st.h<D)s+=`<line x1="${X(st.h)}" x2="${X(st.h)}" y1="${t}" y2="${t+ih}" stroke="#f39ab2" stroke-opacity=".5" stroke-dasharray="2 4"/>`;
+  const hx=Math.max(0,st.h2);
+  s+=`<line x1="${X(hx)}" x2="${X(hx)}" y1="${t}" y2="${t+ih}" stroke="#eef0e8" stroke-width="1.5"/><circle cx="${X(hx)}" cy="${Y(c.FA)}" r="6" fill="#f39ab2"/><circle cx="${X(hx)}" cy="${Y(c.FG)}" r="5" fill="#f2e27d"/>`;
+  s+=`<line x1="${l}" x2="${l}" y1="${t}" y2="${t+ih}" stroke="#b9c7bd"/><line x1="${l}" x2="${W-r}" y1="${t+ih}" y2="${t+ih}" stroke="#b9c7bd"/>`;
+  $('ch').innerHTML=s;
+}
+
+// Dynamik
+let last=0;
+function step(ts){
+  if(!st.run)return;
+  let dt=Math.min((ts-(last||ts))/1000,.05);last=ts;
+  const n=40,h=dt/n;
+  for(let i=0;i<n;i++){
+    const c=calc(st.h2),kk=st.rhoF*g*c.Am,b=2*.3*Math.sqrt(kk*c.m)*(st.h2>0?1:.05);
+    const a=(c.FG-c.FA-b*st.v)/c.m;
+    st.v+=a*h;st.h2+=st.v*h*100;
+    if(st.h2>=D){st.h2=D;if(st.v>0)st.v=0;}
+    if(st.h2<0){st.h2=0;if(st.v<0)st.v=0;}
+  }
+  const c=calc(st.h2);
+  const eq=Math.abs(st.v)<5e-4&&Math.abs(c.FG-c.FA)<.003*c.FG;
+  const floor=st.h2>=D&&c.FG>=c.FA;
+  draw();
+  if(eq||floor){stop();return}
+  requestAnimationFrame(step);
+}
+function start(){st.run=true;st.v=0;last=0;$('go').textContent='Anhalten ❚❚';requestAnimationFrame(step)}
+function stop(){st.run=false;$('go').textContent='Loslassen ▶'}
+$('go').onclick=()=>st.run?stop():start();
+$('rs').onclick=()=>{stop();st.h2=30;st.v=0;draw()};
+
+// Regler
+function syncRho(){const o=$('mat').value;if(o!=='x')st.rhoK=+o;$('rk').value=st.rhoK}
+$('fl').onchange=e=>{const o=e.target.selectedOptions[0];st.rhoF=+o.value;st.col=o.dataset.c;stop();draw()};
+$('mat').onchange=()=>{syncRho();stop();draw()};
+$('rk').oninput=e=>{st.rhoK=+e.target.value;$('mat').value='x';stop();draw()};
+$('A').oninput=e=>{st.A=+e.target.value;stop();draw()};
+$('h').oninput=e=>{st.h=+e.target.value;stop();draw()};
+$('h2').oninput=e=>{st.h2=+e.target.value;st.v=0;stop();draw()};
+$('cS').onchange=draw;$('cM').onchange=draw;
+
+// Ziehen
+const fig=$('fig');
+const sy=ev=>{const p=fig.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(fig.getScreenCTM().inverse()).y};
+fig.addEventListener('pointerdown',ev=>{if(!ev.target.closest('#bod'))return;stop();st.v=0;st.drag=sy(ev)-(SY+st.h2*S);fig.setPointerCapture(ev.pointerId);ev.preventDefault()});
+fig.addEventListener('pointermove',ev=>{if(st.drag===null)return;st.h2=Math.min(D,Math.max(0,(sy(ev)-st.drag-SY)/S));draw()});
+const up=()=>{st.drag=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+
+$('A').value=st.A;$('h').value=st.h;syncRho();draw();
+}
+</script>
+</body>
+</html>
