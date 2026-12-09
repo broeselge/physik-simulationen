@@ -2,6 +2,9 @@
 
 Interaktive Simulationen für den Physikunterricht.
 
+## TG12
+- [U-I-Kennlinien von Metallen](TG12/ui-kennlinien-metalle.html): Aufnahme von U-I-Kennlinien für Konstantan, Eisen und Kupfer mit Netzgerät, Volt- und Amperemeter; Erwärmung des Drahts, Messtabelle und Diagramm
+
 ## TG13
 - [Überlagerung von Wellen](TG13/wellen-ueberlagerung.html): Überlagerung von Störungen (7.2.1) und stehende Welle (7.2.2)
 
