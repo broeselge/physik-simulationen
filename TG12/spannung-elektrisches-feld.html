@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spannung im elektrischen Feld</title>
+<meta name="claude:search" content="Interaktive Laborsimulation zur Spannung im elektrischen Feld. Im Versuch lädt man einen Plattenkondensator am Hochspannungsnetzgerät auf, trennt ihn, zieht die Platten auseinander und vergleicht den Lichtblitz einer Glimmlampe; ein Zeigerelektroskop zeigt die Spannung. Im Gedankenexperiment wird eine Probeladung im homogenen Feld überführt, um U = ΔW/q = E·d herzuleiten. Messtabellen und Diagramme, Lehrkraft-Modus mit Lösungen.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE everyday learning: a calm physics prep room, precise like a good lab manual
+   IDEA the real demonstration bench: grey high-voltage supply, pointer electroscope, two round plates on insulating rods on a rail, a small neon glow lamp; second view is the chalkboard sketch of the thought experiment
+   PICTURE bench scene drawn large, the right plate can be dragged along the rail, the lamp flashes orange; chalkboard with field lines and a moving probe charge
+   COLOUR slate bench, white page, multimeter yellow, +Q red / −Q blue, neon orange for the glow
+   TYPE Atkinson Hyperlegible + JetBrains Mono for displays (self-hosted in ../fonts)
+   LAYOUT title + tabs, scene full width, control strip, then chart beside table (stacked on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#14181d,#e6e9ed);--mute:light-dark(#5b6570,#9aa4ae);--line:light-dark(#d9dee3,#2c333a);--panel:light-dark(#f3f5f7,#1a1f24);--red:#e03131;--blue:#1c64f2;--acc:#2563eb;--hl:light-dark(#fff6c2,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+header{padding:22px 0 12px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:14px}
+.tabs .sp{flex:1}
+.band{background:linear-gradient(#36424d,#26303a);overflow:hidden;touch-action:pan-y}
+.band.board{background:linear-gradient(#2b3a33,#1e2a24)}
+.scene{display:block;width:100%;height:auto;max-height:470px;overflow:visible;user-select:none;-webkit-user-select:none}
+.ctrl{background:var(--panel);border-bottom:1px solid var(--line)}
+.ctrl .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px 28px;padding-block:18px}
+.grp h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.on[aria-pressed=true]{background:#1f9d55;border-color:#1f9d55;color:#fff}
+button.big{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.row label{display:flex;gap:6px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.uval{font:600 26px/1 "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+ol.steps{margin:0;padding-left:1.3em;font-size:15px}
+ol.steps li{margin:2px 0}
+.flash{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.flash div{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;background:var(--bg)}
+.flash i{width:22px;height:22px;border-radius:50%;background:#ff7a1a;box-shadow:0 0 12px 4px #ff7a1a;flex:none}
+.lcds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lcd{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.lcd span{display:block;font-size:13px;color:var(--mute)}
+.lcd b{font:600 24px/1.2 "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.res .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;padding-block:24px 40px}
+@media(max-width:820px){.res .wrap{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.fig{position:relative;height:clamp(280px,38vw,380px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.opts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+.opts label{display:flex;gap:6px;align-items:center;min-height:36px}
+.opts input{width:18px;height:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+td{font-variant-numeric:tabular-nums}
+td button{min-height:32px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:18px 0;white-space:normal;text-align:left}
+.teacher{margin-top:16px;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;font-size:15px}
+.teacher h4{margin:10px 0 4px;font-size:15px}
+.teacher h4:first-child{margin-top:0}
+.teacher p{margin:4px 0}
+.teacher table{font-size:14px}
+.mk{background:var(--hl);padding:1px 4px;border-radius:3px}
+.box{border:2px solid var(--red);border-radius:6px;padding:8px 12px;text-align:center;font-size:18px;margin:8px 0}
+.eq td{text-align:left;white-space:normal;padding:5px 6px}
+.eq td:last-child{font-family:"JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+#plateR{cursor:ew-resize}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.uval{font-size:22px}.lcd b{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Spannung im elektrischen Feld</h1>
+<p>Energie im Feld eines Plattenkondensators: Platten aufladen, trennen, auseinanderziehen und die Glimmlampe beobachten. Im Gedankenexperiment wird daraus der Spannungsbegriff im Feld.</p>
+</header>
+<nav class="tabs" aria-label="Teil wählen">
+<button data-tab="versuch">Versuch: Platten auseinanderziehen</button>
+<button data-tab="gedankenexperiment">Gedankenexperiment: Ladungstransport</button>
+<span class="sp"></span>
+<span class="opts"><label><input type="checkbox" id="chkT"> Lehrkraft-Modus (Lösungen)</label></span>
+</nav>
+</div>
+
+<!-- ============ TEIL A: VERSUCH ============ -->
+<div id="partA">
+<div class="band"><div class="wrap">
+<svg class="scene" id="sceneA" viewBox="0 0 1000 400" role="img" aria-label="Versuchsaufbau: Hochspannungsnetzgerät, Zeigerelektroskop, zwei runde Kondensatorplatten auf Isolierstäben auf einer Schiene, darüber eine Glimmlampe">
+<defs>
+<linearGradient id="gPsu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde1"/><stop offset="1" stop-color="#aeb5bc"/></linearGradient>
+<linearGradient id="gPlate" x1="0" x2="1"><stop offset="0" stop-color="#8f969d"/><stop offset=".5" stop-color="#e4e7ea"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient>
+<linearGradient id="gIso" x1="0" x2="1"><stop offset="0" stop-color="#d8d2c4"/><stop offset=".5" stop-color="#fffaf0"/><stop offset="1" stop-color="#c9c2b2"/></linearGradient>
+<linearGradient id="gRail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ab"/><stop offset="1" stop-color="#5d666e"/></linearGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#fff0c0"/><stop offset=".35" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient>
+<radialGradient id="gGlass" cx=".4" cy=".35"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#cfe3f0" stop-opacity=".12"/></radialGradient>
+<marker id="mArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd34d"/></marker>
+<g id="jackR"><circle r="11" fill="#7a1010"/><circle r="8" fill="#d42a2a"/><circle r="3" fill="#3a0505"/></g>
+<g id="jackB"><circle r="11" fill="#0d0d0d"/><circle r="8" fill="#2b2b2b"/><circle r="3" fill="#000"/></g>
+</defs>
+<rect x="-1000" y="335" width="3000" height="80" fill="#1d252c"/>
+<rect x="-1000" y="335" width="3000" height="3" fill="#4a5864"/>
+<ellipse cx="145" cy="338" rx="135" ry="8" fill="#000" opacity=".35"/>
+
+<!-- Hochspannungsnetzgerät -->
+<g>
+<rect x="20" y="130" width="250" height="205" rx="10" fill="url(#gPsu)"/>
+<rect x="20" y="130" width="250" height="6" rx="3" fill="#eef0f2"/>
+<rect x="36" y="148" width="218" height="66" rx="6" fill="#111"/>
+<text x="46" y="166" font-size="11" fill="#7a8a99">V</text><text x="166" y="166" font-size="11" fill="#7a8a99">mA</text>
+<text id="psuU" x="150" y="203" text-anchor="end" font-size="32" fill="#ff5a4a" font-family="JetBrains Mono, monospace">500</text>
+<text id="psuI" x="246" y="203" text-anchor="end" font-size="32" fill="#ff5a4a" font-family="JetBrains Mono, monospace">0.00</text>
+<circle cx="84" cy="256" r="26" fill="#2a2f35"/><circle cx="84" cy="256" r="20" fill="#3c434b"/>
+<line id="knobU" x1="84" y1="256" x2="84" y2="240" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<text x="84" y="298" text-anchor="middle" font-size="12" fill="#333">Spannung</text>
+<circle cx="148" cy="246" r="5" fill="#36e06f"/><text x="158" y="250" font-size="11" fill="#333">Ein</text>
+<path d="M140 270 l8 -14 l8 14z" fill="#f7cf3d" stroke="#333" stroke-width="1.2"/><text x="148" y="268" text-anchor="middle" font-size="9" font-weight="700" fill="#111">!</text>
+<use href="#jackR" x="206" y="305"/><use href="#jackB" x="242" y="305"/>
+<text x="206" y="328" text-anchor="middle" font-size="12" fill="#333">+</text><text x="242" y="328" text-anchor="middle" font-size="12" fill="#333">−</text>
+<text x="34" y="326" font-size="12" fill="#444">Hochspannung 0–2 kV</text>
+</g>
+
+<!-- Schiene mit cm-Skala -->
+<rect x="470" y="322" width="520" height="12" rx="2" fill="url(#gRail)"/>
+<g id="scaleA"></g>
+
+<!-- Kabel unten -->
+<g id="cablesLow" fill="none" stroke-linecap="round" stroke-width="6"></g>
+
+<!-- Zeigerelektroskop -->
+<g id="escope">
+<rect x="345" y="326" width="70" height="9" rx="3" fill="#2a2f35"/>
+<rect x="374" y="282" width="12" height="46" fill="#3c434b"/>
+<circle cx="380" cy="214" r="66" fill="#3a4148"/>
+<circle cx="380" cy="214" r="58" fill="#f2efe6"/>
+<g id="escScale"></g>
+<line x1="380" y1="226" x2="380" y2="166" stroke="#6b6b6b" stroke-width="5"/>
+<line id="pointer" x1="380" y1="226" x2="380" y2="168" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="380" cy="226" r="4" fill="#222"/>
+<circle cx="380" cy="214" r="58" fill="url(#gGlass)"/>
+<rect x="374" y="138" width="12" height="12" fill="#e9e2cf"/>
+<line x1="380" y1="150" x2="380" y2="166" stroke="#6b6b6b" stroke-width="5"/>
+<circle cx="380" cy="132" r="9" fill="#b9bec4" stroke="#7b8187" stroke-width="2"/>
+<text x="380" y="258" text-anchor="middle" font-size="10" fill="#555">kV</text>
+<use href="#jackB" transform="translate(432 282) scale(.6)"/>
+<text x="366" y="116" text-anchor="end" font-size="13" fill="#dfe5ea">Elektroskop</text>
+</g>
+
+<!-- Felddarstellung -->
+<g id="fieldA"></g>
+
+<!-- Platten -->
+<g id="plateL"></g>
+<g id="plateR"></g>
+
+<!-- Kabel oben -->
+<g id="cablesHigh" fill="none" stroke-linecap="round" stroke-width="5"></g>
+
+<!-- Glimmlampe -->
+<g id="lamp">
+<circle id="lampGlow" cx="716" cy="46" r="60" fill="url(#gGlow)" opacity="0"/>
+<rect x="666" y="34" width="100" height="24" rx="12" fill="#cfe3f0" fill-opacity=".25" stroke="#e6f1f8" stroke-width="2"/>
+<line x1="652" y1="46" x2="666" y2="46" stroke="#b0b6bb" stroke-width="4"/><line x1="766" y1="46" x2="780" y2="46" stroke="#b0b6bb" stroke-width="4"/>
+<rect x="676" y="43" width="32" height="6" rx="2" fill="#8a9096"/>
+<rect id="elR" x="724" y="43" width="32" height="6" rx="2" fill="#8a9096"/>
+<rect id="neg" x="720" y="37" width="40" height="18" rx="8" fill="#ff7a1a" opacity="0"/>
+<text x="716" y="80" text-anchor="middle" font-size="13" fill="#dfe5ea">Glimmlampe</text>
+</g>
+
+<text id="dLbl" x="0" y="392" text-anchor="middle" font-size="14" fill="#ffd34d" font-family="JetBrains Mono, monospace"></text>
+<text id="hintA" x="985" y="22" text-anchor="end" font-size="13" fill="#9fb0bf">rechte Platte mit der Maus verschieben</text>
+</svg>
+</div></div>
+
+<section class="ctrl"><div class="wrap">
+<div class="grp">
+<h2>Ablauf</h2>
+<ol class="steps">
+<li>Platten aufladen (z.&nbsp;B. U = 500 V)</li>
+<li>Platten von der Spannungsversorgung trennen</li>
+<li>Glimmlampe anschließen (Fall 1)<br>bzw. Platten auseinanderziehen und dann Glimmlampe anschließen (Fall 2)</li>
+</ol>
+<div class="row"><button id="btnDis">Platten entladen</button></div>
+</div>
+<div class="grp">
+<h2>Netzgerät</h2>
+<div class="row" style="margin-top:0">
+<button class="on" id="btnConn" aria-pressed="false">Platten verbinden</button>
+<span class="uval" id="uSetA">500 V</span>
+</div>
+<input type="range" id="rngUA" min="0" max="2000" step="50" value="500" aria-label="Spannung am Netzgerät">
+<h2 style="margin-top:6px">Plattenabstand</h2>
+<div class="row" style="margin-top:0"><span class="uval" id="dVal">4,0 cm</span></div>
+<input type="range" id="rngD" min="2" max="16" step="0.1" value="4" aria-label="Plattenabstand">
+</div>
+<div class="grp">
+<h2>Glimmlampe und Feld</h2>
+<button class="on" id="btnLamp" aria-pressed="false">Glimmlampe anschließen</button>
+<div class="flash" id="flashes"></div>
+<p class="note" id="flashNote">Lichtblitze erscheinen hier zum Vergleich.</p>
+<div class="opts" style="margin-top:4px"><label><input type="checkbox" id="chkField"> Feldlinien und Ladungen einblenden</label><label><input type="checkbox" id="chkEsc" checked> Elektroskop angeschlossen</label></div>
+</div>
+<div class="grp">
+<h2>Messung am Elektroskop</h2>
+<button class="big" id="btnTakeA">Messwert übernehmen</button>
+<p class="note" id="takeA"></p>
+<p class="note">Ablesegenauigkeit des Elektroskops etwa ±0,1 kV. Isolatoren sind nie perfekt: Die Ladung fließt mit der Zeit langsam ab.</p>
+</div>
+</div></section>
+
+<section class="res"><div class="wrap">
+<div>
+<h3>Spannung über Plattenabstand</h3>
+<div class="legend" id="legA"></div>
+<div class="fig"><svg id="chartA"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkFitA"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLineA"> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0"><label>Messreihe <select id="selA"></select></label></div>
+<div class="scroll"><table id="tblA"></table></div>
+<div class="row"><button id="btnCopyA">Tabelle kopieren</button><button id="btnClrA">Messreihe löschen</button><button id="btnUndoA" hidden>Rückgängig</button></div>
+<p class="note" id="copyA">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma, z.&nbsp;B. für Excel.</p>
+<div class="opts"><label><input type="checkbox" id="chkE"> Spalte U / d anzeigen</label></div>
+<div class="teacher" id="teachA" hidden></div>
+</div>
+</div></section>
+</div>
+
+<!-- ============ TEIL B: GEDANKENEXPERIMENT ============ -->
+<div id="partB" hidden>
+<div class="band board"><div class="wrap">
+<svg class="scene" id="sceneB" viewBox="0 0 1000 360" role="img" aria-label="Tafelskizze: zwei Kondensatorplatten im Abstand d, homogenes Feld, Probeladung q wird von der linken zur rechten Platte überführt">
+<defs>
+<marker id="mW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e9efe9"/></marker>
+<marker id="mF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff6b4a"/></marker>
+<marker id="mD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffd34d"/></marker>
+<linearGradient id="gMm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7cf3d"/><stop offset="1" stop-color="#e0a912"/></linearGradient>
+<linearGradient id="gLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d6b8"/><stop offset="1" stop-color="#aebe98"/></linearGradient>
+</defs>
+<g id="drawB"></g>
+</svg>
+</div></div>
+
+<section class="ctrl"><div class="wrap">
+<div class="grp">
+<h2>Feld zwischen den Platten</h2>
+<div class="row" style="margin-top:0"><span>Feldstärke E</span><span class="uval" id="eVal"></span></div>
+<input type="range" id="rngE" min="5" max="50" step="2.5" value="12.5" aria-label="Feldstärke">
+<div class="row" style="margin-top:0"><span>Abstand d</span><span class="uval" id="dValB"></span></div>
+<input type="range" id="rngDB" min="2" max="10" step="1" value="4" aria-label="Plattenabstand">
+</div>
+<div class="grp">
+<h2>Probeladung q</h2>
+<div class="row" style="margin-top:0" id="qBtns"></div>
+<div class="row">
+<button class="big" id="btnGo" style="width:auto;flex:1">Probeladung überführen</button>
+<button id="btnBack">Zurück</button>
+</div>
+<div class="opts" style="margin-top:6px"><label><input type="checkbox" id="chkVm"> Spannungsmessgerät an die Platten anschließen</label></div>
+</div>
+<div class="grp">
+<h2>Messwerte</h2>
+<div class="lcds">
+<div class="lcd"><span>Kraft F</span><b id="oF"></b></div>
+<div class="lcd"><span>Weg s</span><b id="oS"></b></div>
+<div class="lcd"><span>Arbeit ΔW = F · s</span><b id="oW"></b></div>
+</div>
+<button class="big" id="btnTakeB" style="margin-top:10px" disabled>Messwert übernehmen</button>
+<p class="note" id="takeB">Probeladung vollständig überführen, dann übernehmen.</p>
+</div>
+</div></section>
+
+<section class="res"><div class="wrap">
+<div>
+<h3>Überführungsarbeit über Probeladung</h3>
+<div class="legend" id="legB"></div>
+<div class="fig"><svg id="chartB"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkFitB"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLineB"> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0"><label>Messreihe <select id="selB"></select></label></div>
+<div class="scroll"><table id="tblB"></table></div>
+<div class="row"><button id="btnCopyB">Tabelle kopieren</button><button id="btnClrB">Messreihe löschen</button><button id="btnUndoB" hidden>Rückgängig</button></div>
+<p class="note" id="copyB">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma.</p>
+<div class="opts"><label><input type="checkbox" id="chkQ"> Spalte ΔW / q anzeigen</label></div>
+<div class="teacher" id="teachB" hidden></div>
+</div>
+</div></section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d)=>x.toFixed(d).replace('.',',').replace('-','−');
+const tf=v=>v.toLocaleString('de-DE',{maximumFractionDigits:3});
+const fg=x=>{if(!x)return '0';const a=Math.abs(x);return a>=1000?Math.round(x).toLocaleString('de-DE'):a>=100?f(x,0):a>=10?f(x,1):a>=1?f(x,2):f(x,3)};
+const EPS=8.854e-12, RP=0.13, AP=Math.PI*RP*RP, UZ=160, UL=110, TAU=1200, K=24, PL=520, ESCMAX=5000;
+const PAL=['#2563eb','#dc2626','#d97706','#059669','#7c3aed','#0891b2','#db2777','#4b5563'];
+const Q_OPTS=[1,2,3,4,5];
+
+let st={tab:'versuch',teach:false,
+ A:{U:500,d:4,conn:false,lamp:false,field:false,esc:true,fit:false,line:false,showE:false,series:{},order:[],sel:null},
+ B:{E:12.5,d:4,q:1,vm:false,fit:false,line:false,showQ:false,series:{},order:[],sel:null}};
+try{const s=JSON.parse(localStorage.getItem('usef-v1')||'null');if(s){st.tab=s.tab||st.tab;st.teach=!!s.teach;Object.assign(st.A,s.A||{},{conn:false,lamp:false});Object.assign(st.B,s.B||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem('usef-v1',JSON.stringify(st))}catch(e){}};
+const A=st.A,B=st.B;
+
+/* ---------- gemeinsames Diagramm ---------- */
+function nice(max){if(max<=0)return 1;const e=10**Math.floor(Math.log10(max)),n=max/e;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*e}
+function slope(p){let a=0,b=0;for(const q of p){a+=q.x*q.y;b+=q.x*q.x}return b?a/b:null}
+function chart(svg,o){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const ml=58,mr=16,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+ const all=o.series.flatMap(s=>s.pts);
+ let mx=Math.max(0,...all.map(p=>p.x),o.live?o.live.x:0),my=Math.max(0,...all.map(p=>p.y),o.live?o.live.y:0);
+ mx=nice(mx*1.05||o.dx);my=nice(my*1.05||o.dy);
+ const X=v=>ml+v/mx*pw,Y=v=>mt+ph-v/my*ph,nt=W<520?4:5;let s='';
+ for(let i=0;i<=nt;i++){const vx=mx*i/nt,vy=my*i/nt;
+  s+=`<line x1="${X(vx)}" y1="${mt}" x2="${X(vx)}" y2="${mt+ph}" stroke="var(--line)"/><text x="${X(vx)}" y="${mt+ph+18}" text-anchor="middle">${tf(vx)}</text>`;
+  s+=`<line x1="${ml}" y1="${Y(vy)}" x2="${ml+pw}" y2="${Y(vy)}" stroke="var(--line)"/><text x="${ml-8}" y="${Y(vy)+4}" text-anchor="end">${tf(vy)}</text>`}
+ s+=`<line x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}" stroke="var(--ink)"/><line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}" stroke="var(--ink)"/>`;
+ s+=`<text x="${ml+pw}" y="${H-6}" text-anchor="end" style="fill:var(--ink)">${o.xl}</text><text x="${ml+6}" y="${mt+12}" style="fill:var(--ink)">${o.yl}</text>`;
+ for(const se of o.series){const p=se.pts.slice().sort((a,b)=>a.x-b.x);
+  if(o.fit&&p.length){const m=slope(p);if(m){let x2=mx;if(m*x2>my)x2=my/m;s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x2)}" y2="${Y(m*x2)}" stroke="${se.c}" stroke-dasharray="6 5" stroke-width="1.5"/>`}}
+  if(o.line&&p.length>1)s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2" points="${p.map(q=>X(q.x)+','+Y(q.y)).join(' ')}"/>`;
+  s+=p.map(q=>`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4.5" fill="${se.c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}
+ if(o.live)s+=`<circle cx="${X(o.live.x)}" cy="${Y(o.live.y)}" r="7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/>`;
+ if(!all.length&&!o.live)s+=`<text x="${ml+pw/2}" y="${mt+ph/2}" text-anchor="middle">Noch keine Messwerte</text>`;
+ svg.innerHTML=s;
+}
+/* gemeinsame Tabellenlogik */
+function seriesTable(P,cfg){
+ const ks=P.order.slice(),cur=cfg.key();if(!ks.includes(cur))ks.push(cur);
+ if(!ks.includes(P.sel))P.sel=cur;
+ $(cfg.sel).innerHTML=ks.map(k=>`<option value="${k}">${cfg.label(k)}${P.series[k]?` (${P.series[k].length})`:''}</option>`).join('');
+ $(cfg.sel).value=P.sel;
+ const s=P.series[P.sel];
+ if(!s||!s.length){$(cfg.tbl).innerHTML=`<tr><td class="empty">${cfg.empty}</td></tr>`;return}
+ $(cfg.tbl).innerHTML=`<thead><tr><th>Nr.</th>${cfg.head().map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>`+
+ s.map((p,i)=>`<tr><td>${i+1}</td>${cfg.row(p).map(v=>`<td>${v}</td>`).join('')}<td><button data-del="${i}" aria-label="Messwert ${i+1} löschen">×</button></td></tr>`).join('')+'</tbody>';
+}
+function wireTable(P,cfg,render){
+ let undo=null;
+ $(cfg.sel).onchange=e=>{P.sel=e.target.value;render()};
+ $(cfg.tbl).onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;P.series[P.sel].splice(+b.dataset.del,1);if(!P.series[P.sel].length){delete P.series[P.sel];P.order=P.order.filter(x=>x!==P.sel)}render()};
+ $(cfg.clr).onclick=()=>{const k=P.sel;if(!P.series[k])return;undo={k,s:P.series[k],i:P.order.indexOf(k)};delete P.series[k];P.order=P.order.filter(x=>x!==k);P.sel=P.order[0]||cfg.key();$(cfg.undo).hidden=false;render()};
+ $(cfg.undo).onclick=()=>{if(!undo)return;P.series[undo.k]=undo.s;P.order.splice(undo.i,0,undo.k);P.sel=undo.k;undo=null;$(cfg.undo).hidden=true;render()};
+ $(cfg.copy).onclick=async()=>{const s=P.series[P.sel];if(!s)return;
+  const rows=[['Nr'].concat(cfg.head())].concat(s.map((p,i)=>[i+1].concat(cfg.row(p))));
+  try{await navigator.clipboard.writeText(cfg.label(P.sel)+'\n'+rows.map(r=>r.join('\t')).join('\n'));$(cfg.info).textContent='Tabelle in die Zwischenablage kopiert.'}catch(err){$(cfg.info).textContent='Kopieren wurde vom Browser blockiert. Bitte Tabelle markieren und kopieren.'}};
+}
+const add=(P,k,p)=>{if(!P.series[k]){P.series[k]=[];P.order.push(k)}P.series[k].push(p);P.sel=k};
+const colOf=(P,k)=>PAL[P.order.indexOf(k)%PAL.length];
+
+/* ================= TEIL A ================= */
+const sim={Q:0,ctx:null,Wm:0,glow:0,steady:false,th:0,om:0,flashes:[],Us:0};
+const Cap=()=>EPS*AP/(A.d/100);
+const xR=()=>PL+A.d*K;
+// Skala Schiene + Elektroskop
+{let s='';for(let c=0;c<=19;c++){const x=PL+c*K;s+=`<line x1="${x}" y1="322" x2="${x}" y2="${c%2?328:331}" stroke="#20262c" stroke-width="1.2"/>`;if(c%2===0)s+=`<text x="${x}" y="352" text-anchor="middle" font-size="12" fill="#9fb0bf">${c}</text>`}
+ s+=`<text x="${PL+19*K+4}" y="352" font-size="12" fill="#9fb0bf">cm</text>`;$('scaleA').innerHTML=s;
+ let e='';for(let u=0;u<=5;u+=.5){const th=u/5*90*Math.PI/180,r1=u%1?47:43,r2=53;
+  e+=`<line x1="${380+r1*Math.sin(th)}" y1="${226-r1*Math.cos(th)}" x2="${380+r2*Math.sin(th)}" y2="${226-r2*Math.cos(th)}" stroke="#333" stroke-width="${u%1?1:1.6}"/>`;
+  if(u%1===0)e+=`<text x="${380+35*Math.sin(th)}" y="${230-35*Math.cos(th)}" text-anchor="middle" font-size="11" fill="#333">${u}</text>`}
+ $('escScale').innerHTML=e;}
+
+function plate(x,side,sign){ // side -1: Achse links, +1: Achse rechts
+ const ax=x+side*44;
+ return `<rect x="${Math.min(x,ax)}" y="186" width="44" height="8" fill="#9aa1a8"/>`+
+ `<rect x="${ax-5}" y="192" width="10" height="126" fill="url(#gIso)"/>`+
+ `<rect x="${ax-24}" y="316" width="48" height="10" rx="3" fill="#2a2f35"/>`+
+ `<ellipse cx="${x}" cy="190" rx="13" ry="100" fill="url(#gPlate)" stroke="#6d747b" stroke-width="1.5"/>`+
+ `<use href="#${sign>0?'jackR':'jackB'}" transform="translate(${ax} 190) scale(.6)"/>`;
+}
+function drawA(){
+ const xr=xR(),U=sim.Q/Cap();
+ $('plateL').innerHTML=plate(PL,-1,1);
+ $('plateR').innerHTML=plate(xr,1,-1)+`<rect x="${xr+20}" y="80" width="60" height="250" fill="transparent"/>`;
+ // Kabel unten (Netzgerät, Elektroskop-Gehäuse)
+ const sL=PL-44,sR=xr+44;let lo='';
+ if(A.conn){lo+=`<path d="M206 305 C 210 400, ${sL-40} 300, ${sL} 190" stroke="#c62828"/><path d="M242 305 C 250 410, ${sR+60} 400, ${sR} 190" stroke="#1b1b1b"/>`}
+ else{lo+=`<path d="M206 305 C 206 360, 270 352, 292 338" stroke="#c62828"/><rect x="288" y="331" width="22" height="8" rx="3" fill="#c62828"/><path d="M242 305 C 244 352, 300 356, 318 346" stroke="#1b1b1b"/><rect x="314" y="340" width="22" height="8" rx="3" fill="#1b1b1b"/>`}
+ if(A.esc)lo+=`<path d="M432 282 C 470 380, ${sR+40} 392, ${sR} 190" stroke="#1b1b1b" stroke-width="4"/>`;
+ $('cablesLow').innerHTML=lo;
+ let hi='';
+ if(A.esc)hi+=`<path d="M380 124 C 400 60, ${sL-20} 110, ${sL} 190" stroke="#c62828" stroke-width="4"/>`;
+ if(A.lamp)hi+=`<path d="M652 46 C 600 46, ${PL} 40, ${PL} 92" stroke="#c62828" stroke-width="3"/><path d="M780 46 C 820 46, ${xr} 40, ${xr} 92" stroke="#1b1b1b" stroke-width="3"/><circle cx="${PL}" cy="92" r="4" fill="#c62828"/><circle cx="${xr}" cy="92" r="4" fill="#1b1b1b"/>`;
+ else hi+=`<path d="M652 46 C 630 46, 628 70, 636 96" stroke="#c62828" stroke-width="3"/><path d="M780 46 C 800 46, 802 70, 796 96" stroke="#1b1b1b" stroke-width="3"/>`;
+ $('cablesHigh').innerHTML=hi;
+ // Feld
+ let fd='';
+ if(A.field&&Math.abs(sim.Q)>1e-12){
+  const E=sim.Q/(EPS*AP),n=Math.max(1,Math.min(15,Math.round(E/1600)));
+  for(let i=0;i<n;i++){const y=104+(i+.5)*172/n;
+   if(xr-PL>40)fd+=`<line x1="${PL+14}" y1="${y}" x2="${xr-14}" y2="${y}" stroke="#ffd34d" stroke-width="1.6" marker-end="url(#mArr)" opacity=".85"/>`;
+   fd+=`<text x="${PL+3}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#ff6b6b">+</text><text x="${xr-3}" y="${y+4}" text-anchor="middle" font-size="15" font-weight="700" fill="#6ea8ff">−</text>`}
+ }
+ $('fieldA').innerHTML=fd;
+ $('dLbl').setAttribute('x',(PL+xr)/2);$('dLbl').textContent=`d = ${f(A.d,1)} cm`;
+}
+function uiA(){
+ $('btnConn').setAttribute('aria-pressed',A.conn);$('btnConn').textContent=A.conn?'Verbunden – trennen':'Platten verbinden';
+ $('btnLamp').setAttribute('aria-pressed',A.lamp);$('btnLamp').textContent=A.lamp?'Glimmlampe angeschlossen – abklemmen':'Glimmlampe anschließen';
+ $('rngUA').value=A.U;$('uSetA').textContent=A.U+' V';$('psuU').textContent=A.U;
+ $('knobU').setAttribute('transform',`rotate(${-135+A.U/2000*270} 84 256)`);
+ $('rngD').value=A.d;$('dVal').textContent=f(A.d,1)+' cm';
+ $('chkField').checked=A.field;$('chkEsc').checked=A.esc;$('chkFitA').checked=A.fit;$('chkLineA').checked=A.line;$('chkE').checked=A.showE;
+ $('escope').style.opacity=A.esc?1:.35;
+ $('btnTakeA').disabled=!A.esc;
+ drawA();
+}
+function setD(v){
+ v=Math.round(Math.max(2,Math.min(16,v))*10)/10;if(v===A.d)return;
+ if(!A.conn&&sim.Q){const F=sim.Q*sim.Q/(2*EPS*AP);sim.Wm+=F*(v-A.d)/100}
+ if(A.conn)sim.Q=EPS*AP/(v/100)*A.U;
+ A.d=v;$('hintA').textContent='';uiA();save();
+}
+$('btnConn').onclick=()=>{A.conn=!A.conn;if(A.conn){sim.ctx=null;sim.Q=Cap()*A.U}else{sim.ctx={U:A.U,d:A.d};sim.Wm=0}uiA();renderTableA()};
+$('btnLamp').onclick=()=>{A.lamp=!A.lamp;uiA();save()};
+$('btnDis').onclick=()=>{if(A.conn){A.conn=false}sim.Q=0;sim.ctx=null;sim.Wm=0;sim.glow=0;sim.flashes=[];renderFlashes();uiA();renderTableA()};
+$('rngUA').oninput=e=>{A.U=+e.target.value;if(A.conn)sim.Q=Cap()*A.U;uiA();renderTableA();save()};
+$('rngD').oninput=e=>setD(+e.target.value);
+const ck=(id,P,k,fn)=>$(id).onchange=e=>{P[k]=e.target.checked;fn();save()};
+ck('chkField',A,'field',uiA);ck('chkEsc',A,'esc',uiA);ck('chkFitA',A,'fit',renderA);ck('chkLineA',A,'line',renderA);ck('chkE',A,'showE',renderA);
+// Ziehen der rechten Platte
+{const svg=$('sceneA');let drag=false;
+ const sx=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse()).x};
+ $('plateR').addEventListener('pointerdown',e=>{drag=true;$('plateR').setPointerCapture(e.pointerId);e.preventDefault()});
+ $('plateR').addEventListener('pointermove',e=>{if(drag)setD((sx(e)-PL)/K)});
+ $('plateR').addEventListener('pointerup',()=>{drag=false;renderTableA()});}
+
+function brightness(W){return Math.min(1,Math.sqrt(W/6e-6))}
+function renderFlashes(){
+ $('flashes').innerHTML=sim.flashes.map((x,i)=>`<div><i style="opacity:${(.15+.85*x.b).toFixed(2)};box-shadow:0 0 ${Math.round(4+18*x.b)}px ${Math.round(2+8*x.b)}px #ff7a1a"></i>Blitz ${x.n} · d = ${f(x.d,1)} cm${st.teach?` · ΔW ≈ ${f(x.W*1e6,2)} µJ`:''}</div>`).join('');
+ $('flashNote').hidden=sim.flashes.length>0;
+}
+let nFlash=0;
+function stepA(dt){
+ const C=Cap();
+ if(A.conn)sim.Q=C*A.U;else sim.Q*=Math.exp(-dt/TAU);
+ let U=sim.Q/C;
+ sim.steady=A.lamp&&A.conn&&A.U>=UZ;
+ if(A.lamp&&!A.conn&&U>=UZ){
+  const W=.5*C*(U*U-UL*UL);sim.Q=C*UL;U=UL;
+  const b=brightness(W);sim.glow=Math.max(sim.glow,b);
+  sim.flashes.push({n:++nFlash,d:A.d,W,U0:U,b});if(sim.flashes.length>4)sim.flashes.shift();renderFlashes();teachA();
+ }
+ sim.glow*=Math.exp(-dt/.22);
+ const tt=(A.esc?Math.min(U,ESCMAX*1.04):0)/ESCMAX*90;
+ sim.om+=(-60*(sim.th-tt)-7*sim.om)*dt;sim.th+=sim.om*dt;if(sim.th<0){sim.th=0;sim.om=0}if(sim.th>93){sim.th=93;sim.om=0}
+ sim.Us=U;
+}
+function frameA(){
+ const th=sim.th*Math.PI/180;
+ $('pointer').setAttribute('x2',380+58*Math.sin(th));$('pointer').setAttribute('y2',226-58*Math.cos(th));
+ const g=Math.max(sim.glow,sim.steady?.55:0);
+ $('lampGlow').setAttribute('opacity',(g*.9).toFixed(3));$('lampGlow').setAttribute('r',30+50*g);
+ $('neg').setAttribute('opacity',Math.min(1,g*1.3).toFixed(3));
+ $('psuI').textContent=sim.steady?(0.3+A.U/2000*.4).toFixed(2):'0.00';
+}
+function readEsc(){
+ const U=sim.Us;if(U>ESCMAX)return null;
+ const g=(Math.random()+Math.random()+Math.random()-1.5)*60;
+ return Math.max(0,Math.round((U+g)/50)*50);
+}
+const keyA=()=>A.conn||!sim.ctx?`n|${A.U}`:`g|${sim.ctx.U}|${sim.ctx.d}`;
+const labelA=k=>{const p=k.split('|');return p[0]==='n'?`am Netzgerät, ${p[1]} V`:`geladen mit ${p[1]} V bei ${f(+p[2],1)} cm, getrennt`};
+const cfgA={key:keyA,label:labelA,sel:'selA',tbl:'tblA',clr:'btnClrA',undo:'btnUndoA',copy:'btnCopyA',info:'copyA',
+ empty:'Noch keine Messwerte. Platten aufladen, Abstand einstellen und am Elektroskop ablesen.',
+ head:()=>['d in cm','U in V'].concat(A.showE?['U / d in V/m']:[]),
+ row:p=>[f(p.d,1),String(p.U)].concat(A.showE?[p.d?fg(p.U/(p.d/100)):'']:[])};
+$('btnTakeA').onclick=()=>{
+ const r=readEsc();
+ if(r===null){$('takeA').textContent='Zeiger am Anschlag: Messbereich (5 kV) überschritten.';return}
+ add(A,keyA(),{d:A.d,U:r});$('takeA').textContent=`Übernommen: d = ${f(A.d,1)} cm, U ≈ ${r} V`;renderA();
+};
+function renderTableA(){seriesTable(A,cfgA)}
+wireTable(A,cfgA,()=>{renderA()});
+function drawChartA(){
+ chart($('chartA'),{series:A.order.map(k=>({c:colOf(A,k),pts:A.series[k].map(p=>({x:p.d,y:p.U}))})),xl:'d in cm',yl:'U in V',fit:A.fit,line:A.line,dx:16,dy:2000,live:null});
+ $('legA').innerHTML=A.order.length?A.order.map(k=>{const m=A.fit?slope(A.series[k].map(p=>({x:p.d,y:p.U}))):null;return `<span><i style="background:${colOf(A,k)}"></i>${labelA(k)}${m?` · Steigung ≈ ${fg(m)} V/cm`:''}</span>`}).join(''):'<span style="color:var(--mute)">Jede Aufladung ergibt eine eigene Messreihe.</span>';
+}
+function teachA(){
+ const t=$('teachA');t.hidden=!st.teach;if(!st.teach)return;
+ const C=Cap(),Q=sim.Q,U=Q/C,E=Q/(EPS*AP),W=Q*Q/(2*C),F=Q*Q/(2*EPS*AP);
+ t.innerHTML=`<h4>Beobachtung</h4><p class="mk">Die nachträglich auseinandergezogenen Platten scheinen dem elektrischen Feld zusätzliche Energie zu verleihen – die Glimmlampe leuchtet im zweiten Fall deutlich heller.</p>
+<h4>Ergebnis</h4><p class="mk">Besteht zwischen Körpern Spannung, so steht elektrische Energie auf Abruf bereit. Spannung entsteht, wenn man entgegengesetzte Ladungen unter Aufwand physikalischer Arbeit trennt. Wir verrichten durch das Auseinanderziehen der Platten eine Arbeit W = F·s. Die Energie steckt im E-Feld. Sie wird wieder frei, wenn Strom fließt (z.&nbsp;B. durch die Glimmlampe).</p>
+<h4>Aktuelle Werte (Platten Ø ${RP*200} cm)</h4><div class="scroll"><table><tbody>
+<tr><td>Kapazität C = ε₀·A/d</td><td>${f(C*1e12,1)} pF</td></tr>
+<tr><td>Ladung Q</td><td>${f(Q*1e9,2)} nC</td></tr>
+<tr><td>Spannung U = Q/C</td><td>${fg(U)} V</td></tr>
+<tr><td>Feldstärke E = U/d</td><td>${fg(E)} V/m</td></tr>
+<tr><td>Feldenergie ½·Q·U</td><td>${f(W*1e6,2)} µJ</td></tr>
+<tr><td>Anziehungskraft der Platten</td><td>${f(F*1e3,3)} mN</td></tr>
+<tr><td>Arbeit beim Ziehen seit dem Trennen</td><td>${f(sim.Wm*1e6,2)} µJ</td></tr>
+</tbody></table></div>
+<p class="note">Bei getrennten Platten bleibt Q und damit E konstant; U = E·d wächst linear mit d. Die Glimmlampe zündet bei etwa ${UZ} V und erlischt bei etwa ${UL} V; ihr Blitz setzt ΔW = ½·C·(U² − ${UL}²) frei. Modell ohne Randeffekte, ohne Kapazität von Elektroskop und Kabeln.</p>`;
+}
+function renderA(){uiA();renderTableA();drawChartA();teachA();save()}
+const roA=new ResizeObserver(drawChartA);roA.observe($('chartA'));
+
+/* ================= TEIL B ================= */
+const simB={fr:0,run:false,t:0,done:false};
+const TB=2.2,P2=230,KB=52;
+$('qBtns').innerHTML=Q_OPTS.map(q=>`<button data-q="${q}">${q} nC</button>`).join('');
+const FB=()=>B.q*B.E; // µN
+const UB=()=>B.E*1000*B.d/100; // V
+function drawB(){
+ const xr=P2+B.d*KB,n=Math.max(2,Math.min(12,Math.round(B.E/4))),top=70,bot=300;
+ let s='';
+ s+=`<line x1="${P2}" y1="40" x2="${xr}" y2="40" stroke="#ffd34d" stroke-width="2" marker-start="url(#mD)" marker-end="url(#mD)"/><line x1="${P2}" y1="30" x2="${P2}" y2="62" stroke="#ffd34d"/><line x1="${xr}" y1="30" x2="${xr}" y2="62" stroke="#ffd34d"/>`;
+ s+=`<text x="${(P2+xr)/2}" y="30" text-anchor="middle" font-size="18" fill="#ffd34d" font-style="italic">d = ${B.d} cm</text>`;
+ for(let i=0;i<n;i++){const y=top+12+(i+.5)*(bot-top-24)/n;s+=`<line x1="${P2+8}" y1="${y}" x2="${xr-10}" y2="${y}" stroke="#e9efe9" stroke-opacity=".75" stroke-width="2" marker-end="url(#mW)"/>`}
+ s+=`<rect x="${P2-8}" y="${top}" width="8" height="${bot-top}" fill="#ff8f8f"/><rect x="${xr}" y="${top}" width="8" height="${bot-top}" fill="#8fb8ff"/>`;
+ s+=`<text x="${P2-22}" y="110" text-anchor="end" font-size="26" fill="#ff8f8f" font-style="italic">+Q</text><text x="${xr+22}" y="110" font-size="26" fill="#8fb8ff" font-style="italic">−Q</text>`;
+ s+=`<text x="${P2-22}" y="${bot}" text-anchor="end" font-size="16" fill="#e9efe9" opacity=".8">E = ${f(B.E,1)} kN/C</text>`;
+ const x0=P2+16,x1=xr-16,x=x0+(x1-x0)*simB.fr,y=180,Fl=40+FB()/250*120;
+ if(simB.fr>0)s+=`<line x1="${x0}" y1="${y+28}" x2="${x}" y2="${y+28}" stroke="#ffd34d" stroke-width="2" stroke-dasharray="5 4"/><text x="${(x0+x)/2}" y="${y+46}" text-anchor="middle" font-size="15" fill="#ffd34d" font-style="italic">s</text>`;
+ {const a1=Math.min(x+Fl/2,xr-14),a0=a1-Fl;s+=`<line x1="${a0}" y1="${y-34}" x2="${a1}" y2="${y-34}" stroke="#ff6b4a" stroke-width="5" marker-end="url(#mF)"/><text x="${(a0+a1)/2}" y="${y-46}" text-anchor="middle" font-size="17" fill="#ff6b4a" font-style="italic">F</text>`}
+ s+=`<circle cx="${x}" cy="${y}" r="12" fill="#ffe27a" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#5a4300">+</text><text x="${x-18}" y="${y+5}" text-anchor="end" font-size="16" fill="#ffe27a" font-style="italic">q</text>`;
+ if(B.vm){const mx=860;
+  s+=`<path d="M${P2-4} ${bot} C ${P2-4} 350, ${mx-10} 352, ${mx+20} 300" fill="none" stroke="#c62828" stroke-width="3"/><path d="M${xr+4} ${bot} C ${xr+4} 340, ${mx+60} 340, ${mx+56} 300" fill="none" stroke="#1b1b1b" stroke-width="3"/>`;
+  s+=`<rect x="${mx-20}" y="110" width="116" height="196" rx="12" fill="url(#gMm)"/><rect x="${mx-8}" y="122" width="92" height="170" rx="7" fill="#26292d"/><rect x="${mx}" y="132" width="76" height="44" rx="4" fill="url(#gLcd)"/>`;
+  s+=`<text x="${mx+70}" y="166" text-anchor="end" font-size="24" fill="#1b2414" font-family="JetBrains Mono, monospace">${UB()>=1000?(UB()/1000).toFixed(2):UB().toFixed(0)}</text><text x="${mx+38}" y="196" text-anchor="middle" font-size="12" fill="#cfd3d6">${UB()>=1000?'kV':'V'}⎓</text><text x="${mx+38}" y="250" text-anchor="middle" font-size="20" font-weight="700" fill="#f7cf3d">V</text>`;
+ }
+ $('drawB').innerHTML=s;
+ const sm=B.d/100*simB.fr;
+ $('oF').textContent=f(FB(),1)+' µN';$('oS').textContent=f(sm*100,2)+' cm';$('oW').textContent=f(FB()*sm,3)+' µJ';
+}
+function uiB(){
+ document.querySelectorAll('[data-q]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.q===B.q));
+ $('rngE').value=B.E;$('eVal').textContent=f(B.E,1)+' kN/C';$('rngDB').value=B.d;$('dValB').textContent=B.d+' cm';
+ $('chkVm').checked=B.vm;$('chkFitB').checked=B.fit;$('chkLineB').checked=B.line;$('chkQ').checked=B.showQ;
+ $('btnTakeB').disabled=!simB.done;$('btnGo').disabled=simB.run;
+ drawB();
+}
+function resetB(){simB.fr=0;simB.run=false;simB.done=false;simB.t=0;$('takeB').textContent='Probeladung vollständig überführen, dann übernehmen.'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){B.q=+b.dataset.q;resetB();renderB()}});
+$('rngE').oninput=e=>{B.E=+e.target.value;resetB();renderB()};
+$('rngDB').oninput=e=>{B.d=+e.target.value;resetB();renderB()};
+$('btnGo').onclick=()=>{resetB();simB.run=true;uiB()};
+$('btnBack').onclick=()=>{resetB();uiB()};
+ck('chkVm',B,'vm',uiB);ck('chkFitB',B,'fit',renderB);ck('chkLineB',B,'line',renderB);ck('chkQ',B,'showQ',renderB);
+function stepB(dt){if(!simB.run)return;simB.t+=dt;simB.fr=Math.min(1,(simB.t/TB)**2);if(simB.fr>=1){simB.run=false;simB.done=true;$('takeB').textContent=`Überführt: ΔW = ${f(FB()*B.d/100,3)} µJ`;uiB()}else drawB()}
+const keyB=()=>`${B.E}|${B.d}`;
+const labelB=k=>{const[E,d]=k.split('|');return `E = ${f(+E,1)} kN/C, d = ${d} cm`};
+const cfgB={key:keyB,label:labelB,sel:'selB',tbl:'tblB',clr:'btnClrB',undo:'btnUndoB',copy:'btnCopyB',info:'copyB',
+ empty:'Noch keine Messwerte. Probeladung wählen, überführen und übernehmen.',
+ head:()=>['q in nC','E in kN/C','d in cm','ΔW in µJ'].concat(B.showQ?['ΔW / q in V']:[]),
+ row:p=>[String(p.q),f(p.E,1),String(p.d),f(p.W,3)].concat(B.showQ?[fg(p.W*1e-6/(p.q*1e-9))]:[])};
+$('btnTakeB').onclick=()=>{add(B,keyB(),{q:B.q,E:B.E,d:B.d,W:FB()*B.d/100});simB.done=false;$('takeB').textContent='Übernommen. Nächste Probeladung wählen.';renderB()};
+wireTable(B,cfgB,()=>renderB());
+function drawChartB(){
+ chart($('chartB'),{series:B.order.map(k=>({c:colOf(B,k),pts:B.series[k].map(p=>({x:p.q,y:p.W}))})),xl:'q in nC',yl:'ΔW in µJ',fit:B.fit,line:B.line,dx:5,dy:1,live:null});
+ $('legB').innerHTML=B.order.length?B.order.map(k=>{const m=B.fit?slope(B.series[k].map(p=>({x:p.q,y:p.W}))):null;return `<span><i style="background:${colOf(B,k)}"></i>${labelB(k)}${m?` · Steigung ≈ ${fg(m*1000)} V`:''}</span>`}).join(''):'<span style="color:var(--mute)">Jede Kombination aus E und d ergibt eine eigene Messreihe.</span>';
+}
+function teachB(){
+ const t=$('teachB');t.hidden=!st.teach;if(!st.teach)return;
+ t.innerHTML=`<h4>Herleitung</h4><div class="scroll"><table class="eq"><tbody>
+<tr><td>Beschleunigende Kraft durch das E-Feld auf den Probekörper</td><td class="mk">F = q · E</td></tr>
+<tr><td>Dabei verrichtete Arbeit</td><td class="mk">ΔW = F · s</td></tr>
+<tr><td>Überführungsarbeit vom linken zum rechten Rand</td><td class="mk">ΔW = F · d = q · E · d</td></tr>
+<tr><td>Neue konstante Größe im Feld (unabhängig vom Probekörper)</td><td class="mk">ΔW / q = const</td></tr>
+<tr><td>Spannungsbegriff auf das elektrische Feld ausgedehnt</td><td class="mk">U = ΔW / q = E · d</td></tr>
+</tbody></table></div>
+<p><em class="mk">Zusammenhang zwischen Spannung und Feldstärke hergestellt!</em></p>
+<p><span class="mk">Das homogene Feld zwischen den Platten eines „großen“ Plattenkondensators (Randeffekte vernachlässigt) ergibt sich aus der Spannung U zwischen den Platten und dem Abstand d:</span></p>
+<div class="box">E = U / d &nbsp;;&nbsp; [E] = 1 V/m</div>
+<p class="mk">Einheiten: [E] = 1 V/m = 1 J/(C·m) = 1 N·m/(C·m) = 1 N/C</p>
+<p class="mk">Beispiel: U = 500 V; d = 4 cm → E = 500 V / 0,04 m = 12 500 N/C</p>
+<p class="note">Aktuell: ΔW/q = E·d = ${fg(UB())} V. Im Versuch entspricht 12,5 kN/C bei 4 cm genau der Aufladung mit 500 V.</p>`;
+}
+function renderB(){uiB();seriesTable(B,cfgB);drawChartB();teachB();save()}
+const roB=new ResizeObserver(drawChartB);roB.observe($('chartB'));
+
+/* ================= Tabs, Lehrkraft, Schleife ================= */
+function showTab(t){st.tab=t==='gedankenexperiment'?t:'versuch';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===st.tab));
+ $('partA').hidden=st.tab!=='versuch';$('partB').hidden=st.tab==='versuch';
+ if(location.hash.slice(1)!==st.tab)history.replaceState(null,'','#'+st.tab);
+ drawChartA();drawChartB();save()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+$('chkT').checked=st.teach;$('chkT').onchange=e=>{st.teach=e.target.checked;teachA();teachB();renderFlashes();save()};
+
+renderA();renderB();renderFlashes();showTab(location.hash.slice(1)||st.tab);
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ const n=Math.ceil(dt/.004);for(let i=0;i<n;i++)stepA(dt/n);
+ stepB(dt);frameA();
+ acc+=dt;if(acc>.5){acc=0;if(st.teach&&st.tab==='versuch')teachA()}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
