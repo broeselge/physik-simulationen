@@ -5,6 +5,7 @@ Interaktive Simulationen für den Physikunterricht.
 ## TG12
 - [1.1 U-I-Kennlinien von Metallen](TG12/1.1_ui-kennlinien-metalle.html): Aufnahme von U-I-Kennlinien für Konstantan, Eisen und Kupfer mit Netzgerät, Volt- und Amperemeter; Erwärmung des Drahts, Messtabelle und Diagramm
 - [1.4 Spannung im elektrischen Feld](TG12/1.4_spannung-elektrisches-feld.html): Plattenkondensator aufladen, trennen und auseinanderziehen, Glimmlampe und Elektroskop (Versuch); Gedankenexperiment Ladungstransport mit F = q·E, ΔW = q·E·d und U = ΔW/q = E·d; Messtabellen, Diagramme, Lehrkraft-Modus mit Lösungen
+- [1.6 Die Flächenladungsdichte](TG12/1.6_flaechenladungsdichte.html): Probeplättchen an verschiedenen Stellen der Kondensatorplatte anlegen und im Messbecher des Ladungsmessgeräts messen (Q ~ A', σ = Q/A'); σ bei verschiedenen Feldstärken, ε₀ aus der Steigung (σ = ε₀·E); Ladungstrennung durch Influenz; eigene Übungsaufgaben, Lehrkraft-Modus mit Lösungen
 
 ## TG13
 - [Überlagerung von Wellen](TG13/wellen-ueberlagerung.html): Überlagerung von Störungen (7.2.1) und stehende Welle (7.2.2)
