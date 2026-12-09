@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Flächenladungsdichte</title>
+<meta name="claude:search" content="Interaktive Laborsimulation zur Flächenladungsdichte im Plattenkondensator. Mit einem Probeplättchen am Isolierstiel werden Ladungen an verschiedenen Stellen der Kondensatorplatte abgenommen und im Messbecher eines Ladungsmessgeräts gemessen: Q ~ A', σ = Q/A'. Im zweiten Versuch wird σ bei verschiedenen Feldstärken gemessen und die elektrische Feldkonstante ε₀ bestimmt (σ = ε₀·E). Dritter Versuch: Ladungstrennung durch Influenz mit zwei Testplatten. Eigene Übungsaufgaben, Lehrkraft-Modus mit Lösungen.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE everyday learning: a calm physics prep room, precise like a good lab manual
+   IDEA the real demonstration bench: high-voltage supply, round capacitor plates on insulating rods, a small test disc on a long insulating handle, a charge meter with a metal measuring cup
+   PICTURE bench scene drawn large; the test disc travels from the plate to the cup, the meter shows nC; charges and field lines grow with the voltage
+   COLOUR slate bench, white page, +Q red / −Q blue, field lines yellow, meter LCD green
+   TYPE Atkinson Hyperlegible + JetBrains Mono for displays (self-hosted in ../fonts)
+   LAYOUT title + question + tabs, scene full width, control strip, then chart beside table (stacked on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#14181d,#e6e9ed);--mute:light-dark(#5b6570,#9aa4ae);--line:light-dark(#d9dee3,#2c333a);--panel:light-dark(#f3f5f7,#1a1f24);--red:#e03131;--blue:#1c64f2;--acc:#2563eb;--hl:light-dark(#fff6c2,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+header{padding:22px 0 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.ask{margin:4px 0 14px;padding:10px 14px;border-left:4px solid #f2c94c;background:var(--panel);border-radius:0 8px 8px 0;font-size:17px}
+.ask b{font-weight:600}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:14px}
+.tabs .sp{flex:1}
+.band{background:linear-gradient(#36424d,#26303a);overflow:hidden;touch-action:pan-y}
+.scene{display:block;width:100%;height:auto;max-height:470px;overflow:visible;user-select:none;-webkit-user-select:none}
+.ctrl{background:var(--panel);border-bottom:1px solid var(--line)}
+.ctrl .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 28px;padding-block:18px}
+.grp h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.on[aria-pressed=true]{background:#1f9d55;border-color:#1f9d55;color:#fff}
+button.big{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.row label{display:flex;gap:6px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.uval{font:600 26px/1 "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+ol.steps{margin:0;padding-left:1.3em;font-size:15px}
+ol.steps li{margin:2px 0}
+.lcds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.lcd{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.lcd span{display:block;font-size:13px;color:var(--mute)}
+.lcd b{font:600 22px/1.2 "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.res .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;padding-block:24px 40px}
+@media(max-width:820px){.res .wrap{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.fig{position:relative;height:clamp(280px,38vw,380px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.opts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+.opts label{display:flex;gap:6px;align-items:center;min-height:36px}
+.opts input{width:18px;height:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+td{font-variant-numeric:tabular-nums}
+td button{min-height:32px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:18px 0;white-space:normal;text-align:left}
+.teacher{margin-top:16px;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;font-size:15px}
+.teacher h4{margin:10px 0 4px;font-size:15px}
+.teacher h4:first-child{margin-top:0}
+.teacher p{margin:4px 0}
+.teacher table{font-size:14px}
+.teacher ul{margin:4px 0;padding-left:1.2em}
+.mk{background:var(--hl);padding:1px 4px;border-radius:3px}
+.box{border:2px solid var(--red);border-radius:6px;padding:8px 12px;text-align:center;font-size:18px;margin:8px 0}
+.tasks{padding-block:24px 48px;max-width:900px}
+.task{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.task h3{font-size:18px}
+.task p{margin:6px 0}
+.task table{width:auto;margin:6px 0}
+.task .sol{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px}
+.task .sol p{margin:3px 0}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px}
+#plateL{cursor:pointer}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.uval{font-size:22px}.lcd b{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Die Flächenladungsdichte</h1>
+<p>Ladungen mit einem Probeplättchen von der Kondensatorplatte „abholen“, im Messbecher zählen und herausfinden, wie die Feldstärke mit den Ladungen zusammenhängt.</p>
+</header>
+<p class="ask"><b>Ausgangsfrage:</b> Wie hängt die Feldstärke von den felderzeugenden Ladungen Q<sup>+</sup> und Q<sup>−</sup> ab?</p>
+<nav class="tabs" aria-label="Teil wählen">
+<button data-tab="v1">1. Ladungsverteilung</button>
+<button data-tab="v2">2. σ und Feldstärke</button>
+<button data-tab="v3">3. Influenz</button>
+<button data-tab="ueb">Übungen</button>
+<span class="sp"></span>
+<span class="opts"><label><input type="checkbox" id="chkT"> Lehrkraft-Modus (Lösungen)</label></span>
+</nav>
+</div>
+
+<div id="lab">
+<div class="band"><div class="wrap">
+<svg class="scene" id="scene" viewBox="0 0 1000 400" role="img" aria-label="Versuchsaufbau: Hochspannungsnetzgerät, zwei runde Kondensatorplatten auf Isolierstäben, Probeplättchen am Isolierstiel, Ladungsmessgerät mit Messbecher">
+<defs>
+<linearGradient id="gPsu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde1"/><stop offset="1" stop-color="#aeb5bc"/></linearGradient>
+<linearGradient id="gMet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5560"/><stop offset="1" stop-color="#2f363d"/></linearGradient>
+<linearGradient id="gPlate" x1="0" x2="1"><stop offset="0" stop-color="#8f969d"/><stop offset=".5" stop-color="#e4e7ea"/><stop offset="1" stop-color="#9aa1a8"/></linearGradient>
+<linearGradient id="gDisc" x1="0" x2="1"><stop offset="0" stop-color="#9aa1a8"/><stop offset=".5" stop-color="#f1f3f5"/><stop offset="1" stop-color="#a4abb2"/></linearGradient>
+<linearGradient id="gIso" x1="0" x2="1"><stop offset="0" stop-color="#d8d2c4"/><stop offset=".5" stop-color="#fffaf0"/><stop offset="1" stop-color="#c9c2b2"/></linearGradient>
+<linearGradient id="gRail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ab"/><stop offset="1" stop-color="#5d666e"/></linearGradient>
+<linearGradient id="gCup" x1="0" x2="1"><stop offset="0" stop-color="#7d858c"/><stop offset=".35" stop-color="#e9ecef"/><stop offset="1" stop-color="#8a9299"/></linearGradient>
+<linearGradient id="gLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d6b8"/><stop offset="1" stop-color="#aebe98"/></linearGradient>
+<marker id="mArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd34d"/></marker>
+<g id="jackR"><circle r="11" fill="#7a1010"/><circle r="8" fill="#d42a2a"/><circle r="3" fill="#3a0505"/></g>
+<g id="jackB"><circle r="11" fill="#0d0d0d"/><circle r="8" fill="#2b2b2b"/><circle r="3" fill="#000"/></g>
+</defs>
+<rect x="-1000" y="335" width="3000" height="80" fill="#1d252c"/>
+<rect x="-1000" y="335" width="3000" height="3" fill="#4a5864"/>
+<ellipse cx="135" cy="338" rx="125" ry="8" fill="#000" opacity=".35"/>
+<ellipse cx="885" cy="338" rx="105" ry="8" fill="#000" opacity=".35"/>
+
+<!-- Hochspannungsnetzgerät -->
+<g>
+<rect x="20" y="130" width="230" height="205" rx="10" fill="url(#gPsu)"/>
+<rect x="20" y="130" width="230" height="6" rx="3" fill="#eef0f2"/>
+<rect x="36" y="148" width="198" height="66" rx="6" fill="#111"/>
+<text x="46" y="166" font-size="11" fill="#7a8a99">kV</text>
+<text id="psuU" x="220" y="203" text-anchor="end" font-size="34" fill="#ff5a4a" font-family="JetBrains Mono, monospace">3.0</text>
+<circle cx="78" cy="256" r="26" fill="#2a2f35"/><circle cx="78" cy="256" r="20" fill="#3c434b"/>
+<line id="knobU" x1="78" y1="256" x2="78" y2="240" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<text x="78" y="298" text-anchor="middle" font-size="12" fill="#333">Spannung</text>
+<circle cx="138" cy="246" r="5" fill="#36e06f"/><text x="148" y="250" font-size="11" fill="#333">Ein</text>
+<path d="M130 270 l8 -14 l8 14z" fill="#f7cf3d" stroke="#333" stroke-width="1.2"/><text x="138" y="268" text-anchor="middle" font-size="9" font-weight="700" fill="#111">!</text>
+<use href="#jackR" x="196" y="305"/><use href="#jackB" x="232" y="305"/>
+<text x="196" y="328" text-anchor="middle" font-size="12" fill="#333">+</text><text x="232" y="328" text-anchor="middle" font-size="12" fill="#333">−</text>
+<text x="32" y="326" font-size="12" fill="#444">Hochspannung 0–10 kV</text>
+</g>
+
+<!-- Schiene mit cm-Skala -->
+<rect x="330" y="322" width="372" height="12" rx="2" fill="url(#gRail)"/>
+<g id="scale"></g>
+
+<!-- Ladungsmessgerät mit Messbecher -->
+<g>
+<rect x="790" y="230" width="190" height="105" rx="10" fill="url(#gMet)"/>
+<rect x="790" y="230" width="190" height="5" rx="2" fill="#5f6a75"/>
+<rect x="806" y="244" width="158" height="50" rx="5" fill="url(#gLcd)"/>
+<text x="814" y="258" font-size="10" fill="#33402a">Q in nC</text>
+<text id="mtr" x="956" y="286" text-anchor="end" font-size="30" fill="#1b2414" font-family="JetBrains Mono, monospace">0.00</text>
+<circle cx="818" cy="314" r="9" fill="#d9dde1"/><text x="834" y="318" font-size="10" fill="#cfd5db">Null</text>
+<text x="964" y="326" text-anchor="end" font-size="11" fill="#cfd5db">Ladungsmessgerät</text>
+<rect x="878" y="222" width="14" height="10" fill="#e9e2cf"/>
+</g>
+<g id="cupBack">
+<ellipse cx="885" cy="150" rx="30" ry="7" fill="#2a2f35"/>
+</g>
+<text x="842" y="146" text-anchor="end" font-size="13" fill="#dfe5ea">Messbecher</text>
+
+<!-- Kabel -->
+<g id="cables" fill="none" stroke-linecap="round" stroke-width="6"></g>
+<!-- Platten -->
+<g id="plateL"></g>
+<g id="plateR"></g>
+<!-- Ladungen und Feld -->
+<g id="field" pointer-events="none"></g>
+<!-- Probeplättchen -->
+<g id="probes"></g>
+<!-- Becher vorne -->
+<g>
+<path d="M855 150 L855 214 Q885 226 915 214 L915 150 Q885 158 855 150Z" fill="url(#gCup)"/>
+<ellipse cx="885" cy="150" rx="30" ry="7" fill="none" stroke="#c9cfd5" stroke-width="2"/>
+</g>
+<text id="lblE" x="0" y="392" text-anchor="middle" font-size="14" fill="#ffd34d" font-family="JetBrains Mono, monospace"></text>
+<text id="lblP" x="0" y="0" font-size="13" fill="#ffd34d" font-family="JetBrains Mono, monospace"></text>
+<text id="hint" x="985" y="22" text-anchor="end" font-size="13" fill="#9fb0bf"></text>
+</svg>
+</div></div>
+
+<section class="ctrl"><div class="wrap">
+<div class="grp">
+<h2>Netzgerät und Kondensator</h2>
+<div class="row" style="margin-top:0">
+<button class="on" id="btnConn" aria-pressed="true">Verbunden</button>
+<span class="uval" id="uVal">3,0 kV</span>
+</div>
+<input type="range" id="rngU" min="0" max="10" step="0.5" value="3" aria-label="Spannung am Netzgerät">
+<h2 style="margin-top:6px">Plattenabstand</h2>
+<div class="row" style="margin-top:0"><span class="uval" id="dVal">4,5 cm</span></div>
+<input type="range" id="rngD" min="1" max="10" step="0.5" value="4.5" aria-label="Plattenabstand">
+<div class="opts"><label><input type="checkbox" id="chkField"> Ladungen und Feldlinien einblenden</label></div>
+<div class="row" id="disRow" hidden><button id="btnDis">Platten entladen</button></div>
+</div>
+
+<!-- V1 -->
+<div class="grp" data-p="v1">
+<h2>Ablauf</h2>
+<ol class="steps">
+<li>Probeplättchen an einer Stelle der Platte anlegen (oder auf die linke Platte klicken)</li>
+<li>Plättchen in den Messbecher bringen, Ladung ablesen</li>
+<li>Messwert übernehmen, Ort und Plättchengröße variieren</li>
+</ol>
+</div>
+<div class="grp" data-p="v1">
+<h2>Probeplättchen</h2>
+<div class="row" style="margin-top:0" id="aBtns1"></div>
+<div class="row" id="sideBtns"><button data-side="in">Innenseite</button><button data-side="out">Außenseite</button></div>
+<div class="row"><span>Höhe über Plattenmitte</span><span class="uval" id="hVal" style="font-size:20px"></span></div>
+<input type="range" id="rngH" min="-11" max="11" step="0.5" value="0" aria-label="Höhe über Plattenmitte">
+<div class="row"><button id="btnTouch" style="flex:1">An Platte anlegen</button><button id="btnCup" style="flex:1">In den Messbecher</button></div>
+</div>
+<div class="grp" data-p="v1">
+<h2>Ladungsmessgerät</h2>
+<div class="row" style="margin-top:0"><button id="btnNull">Nullen</button></div>
+<div class="opts" style="margin-top:4px"><label><input type="checkbox" id="chkAuto"> vor jeder Messung automatisch nullen</label></div>
+<button class="big" id="btnTake1" style="margin-top:10px">Messwert übernehmen</button>
+<p class="note" id="take1"></p>
+<p class="note">Die Anzeige summiert alle Ladungen, die in den Becher gelangen. Ohne Nullen wird also weiter gezählt.</p>
+</div>
+
+<!-- V2 -->
+<div class="grp" data-p="v2">
+<h2>Ablauf</h2>
+<ol class="steps">
+<li>Spannung U und Abstand d einstellen, Feldstärke E = U / d berechnen</li>
+<li>Probeplättchen in der Plattenmitte anlegen und Ladung messen</li>
+<li>σ = Q / A' berechnen und über E auftragen</li>
+</ol>
+<div class="lcds" style="margin-top:10px">
+<div class="lcd"><span>Feldstärke E = U / d</span><b id="oE"></b></div>
+</div>
+</div>
+<div class="grp" data-p="v2">
+<h2>Probeplättchen</h2>
+<div class="row" style="margin-top:0" id="aBtns2"></div>
+<button class="big" id="btnAuto" style="margin-top:10px">Anlegen und messen</button>
+<p class="note">Das Messgerät wird vorher genullt, das Plättchen wird innen in der Mitte angelegt.</p>
+</div>
+<div class="grp" data-p="v2">
+<h2>Messung</h2>
+<button class="big" id="btnTake2">Messwert übernehmen</button>
+<p class="note" id="take2"></p>
+<p class="note">Platten während der Messung mit dem Netzgerät verbunden lassen. Ablesegenauigkeit etwa ±2 %.</p>
+</div>
+
+<!-- V3 -->
+<div class="grp" data-p="v3">
+<h2>Ablauf</h2>
+<ol class="steps">
+<li>Zwei sich berührende Testplatten ins Feld bringen, senkrecht zu den Feldlinien</li>
+<li>Testplatten im Feld voneinander trennen</li>
+<li>Herausnehmen und jede Testplatte einzeln messen</li>
+</ol>
+<div class="row"><span>Neigung gegen die Plattenebene</span><span class="uval" id="alVal" style="font-size:20px"></span></div>
+<input type="range" id="rngAl" min="0" max="90" step="15" value="0" aria-label="Neigung der Testplatten">
+</div>
+<div class="grp" data-p="v3">
+<h2>Testplatten</h2>
+<div class="row" style="margin-top:0" id="aBtns3"></div>
+<div class="row"><button id="btnIn" style="flex:1">Ins Feld bringen</button><button id="btnSep" style="flex:1">Trennen</button></div>
+<div class="row"><button id="btnOut" style="flex:1">Aus dem Feld nehmen</button><button id="btnRst3" style="flex:1">Zurücksetzen</button></div>
+<p class="note" id="msg3"></p>
+</div>
+<div class="grp" data-p="v3">
+<h2>Ladungsmessgerät</h2>
+<div class="row" style="margin-top:0"><button id="btnML" style="flex:1">Linke Testplatte messen</button><button id="btnMR" style="flex:1">Rechte Testplatte messen</button></div>
+<div class="lcds" style="margin-top:10px">
+<div class="lcd"><span>links Q'</span><b id="oQL">–</b></div>
+<div class="lcd"><span>rechts Q'</span><b id="oQR">–</b></div>
+</div>
+<button class="big" id="btnTake3" style="margin-top:10px">Messwerte übernehmen</button>
+<p class="note" id="take3">Das Messgerät wird vor jeder Messung genullt.</p>
+</div>
+</div></section>
+
+<section class="res" data-p="v1"><div class="wrap">
+<div>
+<h3>Ladung über Fläche des Probeplättchens</h3>
+<div class="legend" id="leg1"></div>
+<div class="fig"><svg id="chart1"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkFit1"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLine1"> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0"><label>Messreihe <select id="sel1"></select></label></div>
+<div class="scroll"><table id="tbl1"></table></div>
+<div class="row"><button id="btnCopy1">Tabelle kopieren</button><button id="btnClr1">Messreihe löschen</button><button id="btnUndo1" hidden>Rückgängig</button></div>
+<p class="note" id="copy1">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma, z.&nbsp;B. für Excel.</p>
+<div class="opts"><label><input type="checkbox" id="chkS1"> Spalte Q / A' anzeigen</label></div>
+<div class="teacher" id="teach1" hidden></div>
+</div>
+</div></section>
+
+<section class="res" data-p="v2"><div class="wrap">
+<div>
+<h3>Flächenladungsdichte über Feldstärke</h3>
+<div class="legend" id="leg2"></div>
+<div class="fig"><svg id="chart2"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkFit2"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLine2"> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0"><label>Messreihe <select id="sel2"></select></label></div>
+<div class="scroll"><table id="tbl2"></table></div>
+<div class="row"><button id="btnCopy2">Tabelle kopieren</button><button id="btnClr2">Messreihe löschen</button><button id="btnUndo2" hidden>Rückgängig</button></div>
+<p class="note" id="copy2">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma.</p>
+<div class="opts"><label><input type="checkbox" id="chkR2"> Spalte σ / E anzeigen</label></div>
+<div class="teacher" id="teach2" hidden></div>
+</div>
+</div></section>
+
+<section class="res" data-p="v3"><div class="wrap">
+<div>
+<h3>Influenzladungen über Feldstärke</h3>
+<div class="legend" id="leg3"></div>
+<div class="fig"><svg id="chart3"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkFit3"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLine3"> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0"><label>Messreihe <select id="sel3"></select></label></div>
+<div class="scroll"><table id="tbl3"></table></div>
+<div class="row"><button id="btnCopy3">Tabelle kopieren</button><button id="btnClr3">Messreihe löschen</button><button id="btnUndo3" hidden>Rückgängig</button></div>
+<p class="note" id="copy3">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma.</p>
+<div class="opts"><label><input type="checkbox" id="chkS3"> Spalte σ' = |Q'| / A' anzeigen</label></div>
+<div class="teacher" id="teach3" hidden></div>
+</div>
+</div></section>
+</div>
+
+<!-- ============ ÜBUNGEN ============ -->
+<div id="ueb" hidden>
+<div class="wrap tasks">
+<p class="note" style="font-size:15px;margin:0 0 16px">Eigene Übungsaufgaben zur Lernzielkontrolle (ergänzend zu Dorn-Bader 2022, S.&nbsp;80, und Cornelsen, S.&nbsp;25, Aufgaben 1–3). ε₀ = 8,854 · 10⁻¹² C/(V·m).</p>
+
+<div class="task">
+<h3>1 Plattenkondensator</h3>
+<p>Ein luftgefüllter Plattenkondensator besteht aus zwei quadratischen Platten mit 15&nbsp;cm Kantenlänge im Abstand von 3&nbsp;mm. Er liegt an einer Spannung von 200&nbsp;V. Berechnen Sie die Feldstärke, die Flächenladungsdichte auf den Platten und die Ladung einer Platte.</p>
+<div class="sol" data-sol hidden>
+<p class="mk">E = U / d = 200 V / 0,003 m ≈ 6,67 · 10⁴ V/m</p>
+<p class="mk">σ = ε₀ · E = 8,854 · 10⁻¹² C/(V·m) · 6,67 · 10⁴ V/m ≈ 5,90 · 10⁻⁷ C/m²</p>
+<p class="mk">Q = σ · A = 5,90 · 10⁻⁷ C/m² · 0,0225 m² ≈ 1,33 · 10⁻⁸ C = 13,3 nC</p>
+</div>
+</div>
+
+<div class="task">
+<h3>2 ε₀ aus einer Messreihe</h3>
+<p>An einem Kondensator mit kreisförmigen Platten (Radius 10&nbsp;cm, Abstand 4&nbsp;mm) wurde für verschiedene Spannungen die Ladung gemessen:</p>
+<div class="scroll"><table><tbody>
+<tr><th>U in V</th><td>50</td><td>100</td><td>150</td><td>200</td></tr>
+<tr><th>Q in nC</th><td>3,4</td><td>7,1</td><td>10,3</td><td>14,0</td></tr>
+</tbody></table></div>
+<p>a) Stellen Sie Q in Abhängigkeit von U grafisch dar und begründen Sie, dass die Punkte auf einer Ursprungsgeraden liegen.<br>b) Bestimmen Sie aus der Steigung die elektrische Feldkonstante ε₀.</p>
+<div class="sol" data-sol hidden>
+<p class="mk">a) Wegen Q = σ · A = ε₀ · A · U / d ist Q ~ U, die Messpunkte streuen nur wenig um eine Ursprungsgerade.</p>
+<p class="mk">b) Steigung m = Q / U ≈ 7,0 · 10⁻¹¹ C/V (Ausgleichsgerade); ε₀ = m · d / A = 7,0 · 10⁻¹¹ C/V · 0,004 m / 0,0314 m² ≈ 8,9 · 10⁻¹² C/(V·m)</p>
+</div>
+</div>
+
+<div class="task">
+<h3>3 Die Erde als Kondensatorplatte</h3>
+<p>Bei schönem Wetter misst man am Erdboden eine elektrische Feldstärke von etwa 130&nbsp;V/m, die senkrecht nach unten zeigt. Die Erdoberfläche ist dabei negativ geladen.</p>
+<p>a) Berechnen Sie die Flächenladungsdichte am Erdboden.<br>b) Schätzen Sie die Gesamtladung der Erde ab (Erdradius 6370&nbsp;km).</p>
+<div class="sol" data-sol hidden>
+<p class="mk">a) σ = ε₀ · E = 8,854 · 10⁻¹² C/(V·m) · 130 V/m ≈ 1,15 · 10⁻⁹ C/m²</p>
+<p class="mk">b) A = 4π · r² ≈ 5,1 · 10¹⁴ m², Q = σ · A ≈ 5,9 · 10⁵ C (negativ)</p>
+</div>
+</div>
+
+<div class="task">
+<h3>4 Influenz</h3>
+<p>Zwei sich berührende runde Testplatten (Durchmesser 6&nbsp;cm) werden in einem homogenen Feld der Stärke 50&nbsp;kV/m senkrecht zu den Feldlinien gehalten und dort getrennt.</p>
+<p>a) Berechnen Sie die Ladung, die danach auf jeder Testplatte sitzt.<br>b) Begründen Sie, welche Ladung man misst, wenn man die Platten erst außerhalb des Feldes trennt.</p>
+<div class="sol" data-sol hidden>
+<p class="mk">a) Q' = σ · A' = ε₀ · E · A' = 8,854 · 10⁻¹² C/(V·m) · 5 · 10⁴ V/m · 2,83 · 10⁻³ m² ≈ 1,25 · 10⁻⁹ C = 1,25 nC; die zur positiven Platte zeigende Testplatte trägt −1,25 nC, die andere +1,25 nC.</p>
+<p class="mk">b) Keine: Außerhalb des Feldes gleichen sich die verschobenen Ladungen in den sich noch berührenden Platten wieder aus.</p>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d)=>x.toFixed(d).replace('.',',').replace('-','−');
+const tf=v=>v.toLocaleString('de-DE',{maximumFractionDigits:3});
+const fg=x=>{if(!x)return '0';const a=Math.abs(x);return a>=1000?Math.round(x).toLocaleString('de-DE'):a>=100?f(x,0):a>=10?f(x,1):a>=1?f(x,2):f(x,3)};
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=(x,d)=>{if(!x)return '0';const e=Math.floor(Math.log10(Math.abs(x)));return f(x/10**e,d)+' · 10'+String(e).split('').map(c=>SUP[c]).join('')};
+const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.22;
+const EPS=8.854e-12,RP=13,APL=Math.PI*0.13*0.13,PL=400,K=22,YC=190,YS=100/13,YL=34,CX=885,CY=184,TAU=1500,SPEED=560;
+const REST={x:745,y:112};
+const PAL=['#2563eb','#dc2626','#d97706','#059669','#7c3aed','#0891b2','#db2777','#4b5563'];
+const AOPTS=[1.5,2,2.5];
+
+let st={tab:'v1',teach:false,U:3,d:4.5,conn:true,field:true,auto:true,a:2,side:'in',h:0,al:0,
+ V1:{showS:false,fit:false,line:false,series:{},order:[],sel:null},
+ V2:{showR:false,fit:true,line:false,series:{},order:[],sel:null},
+ V3:{showS:false,fit:false,line:false,series:{},order:[],sel:null}};
+try{const s=JSON.parse(localStorage.getItem('sigma-v1')||'null');if(s){for(const k of ['tab','teach','U','d','field','auto','a','side','h','al'])if(k in s)st[k]=s[k];for(const k of ['V1','V2','V3'])Object.assign(st[k],s[k]||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem('sigma-v1',JSON.stringify(st))}catch(e){}};
+const V1=st.V1,V2=st.V2,V3=st.V3;
+
+const Ap=()=>Math.PI*(st.a/100)**2;        // m²
+const ApCm=()=>Math.PI*st.a*st.a;           // cm²
+const Eset=()=>st.U*1000/(st.d/100);        // V/m
+const sim={s0:EPS*Eset(),meter:0,busy:0,last1:null,last2:null};
+const xR=()=>PL+st.d*K;
+function sLoc(h,side){ // lokale Flächenladungsdichte am Ort des Plättchens
+ const gap=Math.max(0,RP-Math.abs(h)-st.a),edge=Math.exp(-gap/(0.35*st.d+0.5));
+ return side==='in'?sim.s0*(1+0.3*edge):sim.s0*(st.d/RP)*(0.12+0.35*edge);
+}
+const read=q=>q*(1+0.015*gauss())+0.004e-9*gauss();
+
+/* ---------- Diagramm + Tabelle (wie in den anderen Simulationen) ---------- */
+function nice(max){if(max<=0)return 1;const e=10**Math.floor(Math.log10(max)),n=max/e;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*e}
+function slope(p){let a=0,b=0;for(const q of p){a+=q.x*q.y;b+=q.x*q.x}return b?a/b:null}
+function chart(svg,o){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const ml=58,mr=16,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+ const all=o.series.flatMap(s=>s.pts);
+ let mx=Math.max(0,...all.map(p=>p.x)),my=Math.max(0,...all.map(p=>Math.abs(p.y)));
+ mx=nice(mx*1.05||o.dx);my=nice(my*1.05||o.dy);
+ const X=v=>ml+v/mx*pw,Y=v=>mt+ph-v/my*ph,nt=W<520?4:5;let s='';
+ for(let i=0;i<=nt;i++){const vx=mx*i/nt,vy=my*i/nt;
+  s+=`<line x1="${X(vx)}" y1="${mt}" x2="${X(vx)}" y2="${mt+ph}" stroke="var(--line)"/><text x="${X(vx)}" y="${mt+ph+18}" text-anchor="middle">${tf(vx)}</text>`;
+  s+=`<line x1="${ml}" y1="${Y(vy)}" x2="${ml+pw}" y2="${Y(vy)}" stroke="var(--line)"/><text x="${ml-8}" y="${Y(vy)+4}" text-anchor="end">${tf(vy)}</text>`}
+ s+=`<line x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}" stroke="var(--ink)"/><line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}" stroke="var(--ink)"/>`;
+ s+=`<text x="${ml+pw}" y="${H-6}" text-anchor="end" style="fill:var(--ink)">${o.xl}</text><text x="${ml+6}" y="${mt+12}" style="fill:var(--ink)">${o.yl}</text>`;
+ for(const se of o.series){const p=se.pts.slice().sort((a,b)=>a.x-b.x);
+  if(o.fit&&p.length){const m=slope(p);if(m){let x2=mx;if(m*x2>my)x2=my/m;s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x2)}" y2="${Y(m*x2)}" stroke="${se.c}" stroke-dasharray="6 5" stroke-width="1.5"/>`}}
+  if(o.line&&p.length>1)s+=`<polyline fill="none" stroke="${se.c}" stroke-width="2" points="${p.map(q=>X(q.x)+','+Y(q.y)).join(' ')}"/>`;
+  s+=p.map(q=>`<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4.5" fill="${se.c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}
+ if(!all.length)s+=`<text x="${ml+pw/2}" y="${mt+ph/2}" text-anchor="middle">Noch keine Messwerte</text>`;
+ svg.innerHTML=s;
+}
+function seriesTable(P,cfg){
+ const ks=P.order.slice(),cur=cfg.key();if(!ks.includes(cur))ks.push(cur);
+ if(!ks.includes(P.sel))P.sel=cur;
+ $(cfg.sel).innerHTML=ks.map(k=>`<option value="${k}">${cfg.label(k)}${P.series[k]?` (${P.series[k].length})`:''}</option>`).join('');
+ $(cfg.sel).value=P.sel;
+ const s=P.series[P.sel];
+ if(!s||!s.length){$(cfg.tbl).innerHTML=`<tr><td class="empty">${cfg.empty}</td></tr>`;return}
+ $(cfg.tbl).innerHTML=`<thead><tr><th>Nr.</th>${cfg.head().map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>`+
+ s.map((p,i)=>`<tr><td>${i+1}</td>${cfg.row(p).map(v=>`<td>${v}</td>`).join('')}<td><button data-del="${i}" aria-label="Messwert ${i+1} löschen">×</button></td></tr>`).join('')+'</tbody>';
+}
+function wireTable(P,cfg,render){
+ let undo=null;
+ $(cfg.sel).onchange=e=>{P.sel=e.target.value;render()};
+ $(cfg.tbl).onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;P.series[P.sel].splice(+b.dataset.del,1);if(!P.series[P.sel].length){delete P.series[P.sel];P.order=P.order.filter(x=>x!==P.sel)}render()};
+ $(cfg.clr).onclick=()=>{const k=P.sel;if(!P.series[k])return;undo={k,s:P.series[k],i:P.order.indexOf(k)};delete P.series[k];P.order=P.order.filter(x=>x!==k);P.sel=P.order[0]||cfg.key();$(cfg.undo).hidden=false;render()};
+ $(cfg.undo).onclick=()=>{if(!undo)return;P.series[undo.k]=undo.s;P.order.splice(undo.i,0,undo.k);P.sel=undo.k;undo=null;$(cfg.undo).hidden=true;render()};
+ $(cfg.copy).onclick=async()=>{const s=P.series[P.sel];if(!s)return;
+  const rows=[['Nr'].concat(cfg.head())].concat(s.map((p,i)=>[i+1].concat(cfg.row(p))));
+  try{await navigator.clipboard.writeText(cfg.label(P.sel)+'\n'+rows.map(r=>r.join('\t')).join('\n'));$(cfg.info).textContent='Tabelle in die Zwischenablage kopiert.'}catch(err){$(cfg.info).textContent='Kopieren wurde vom Browser blockiert. Bitte Tabelle markieren und kopieren.'}};
+}
+const add=(P,k,p)=>{if(!P.series[k]){P.series[k]=[];P.order.push(k)}P.series[k].push(p);P.sel=k};
+const colOf=(P,k)=>PAL[P.order.indexOf(k)%PAL.length];
+
+/* ---------- Bewegliche Objekte ---------- */
+const tp={x:REST.x,y:REST.y,q:0,path:[],cb:null,at:null,where:'rest'};
+const dL={x:REST.x-3,y:REST.y,q:0,path:[],cb:null},dR={x:REST.x+3,y:REST.y,q:0,path:[],cb:null};
+const v3={stage:'rest',qL:null,qR:null,measured:{L:false,R:false}};
+function go(o,pts,cb){o.path=pts.slice();o.cb=cb||null;sim.busy++;ui()}
+const route=(o,x,y)=>[{x:o.x,y:Math.min(o.y,YL)},{x,y:Math.min(o.y,YL)<YL?Math.min(o.y,YL):YL},{x,y}];
+function stepObj(o,dt){
+ if(!o.path.length)return;
+ let m=SPEED*dt;
+ while(m>0&&o.path.length){const t=o.path[0],dx=t.x-o.x,dy=t.y-o.y,l=Math.hypot(dx,dy);
+  if(l<=m){o.x=t.x;o.y=t.y;m-=l;o.path.shift()}else{o.x+=dx/l*m;o.y+=dy/l*m;m=0}}
+ if(!o.path.length){sim.busy--;const cb=o.cb;o.cb=null;if(cb)cb();ui()}
+}
+
+/* ---------- Szene ---------- */
+{let s='';for(let c=0;c<=13;c++){const x=PL+c*K;s+=`<line x1="${x}" y1="322" x2="${x}" y2="${c%2?328:331}" stroke="#20262c" stroke-width="1.2"/>`;if(c%2===0)s+=`<text x="${x}" y="352" text-anchor="middle" font-size="12" fill="#9fb0bf">${c}</text>`}
+ s+=`<text x="${PL+13*K+8}" y="352" font-size="12" fill="#9fb0bf">cm</text>`;$('scale').innerHTML=s}
+function plate(x,side,sign){
+ const ax=x+side*44;
+ return `<rect x="${Math.min(x,ax)}" y="186" width="44" height="8" fill="#9aa1a8"/>`+
+ `<rect x="${ax-5}" y="192" width="10" height="126" fill="url(#gIso)"/>`+
+ `<rect x="${ax-24}" y="316" width="48" height="10" rx="3" fill="#2a2f35"/>`+
+ `<ellipse cx="${x}" cy="${YC}" rx="13" ry="100" fill="url(#gPlate)" stroke="#6d747b" stroke-width="1.5"/>`+
+ `<use href="#${sign>0?'jackR':'jackB'}" transform="translate(${ax} 190) scale(.6)"/>`;
+}
+const QU=0.25e-9;
+function disc(o,a,rx,mode){ // mode: 'tp' | 'L' | 'R'
+ const ry=a*YS,top=o.y-ry;let s='';
+ s+=`<rect x="${o.x-2.5}" y="${top-118}" width="5" height="120" fill="url(#gIso)"/><rect x="${o.x-5}" y="${top-146}" width="10" height="30" rx="4" fill="#2a2f35"/>`;
+ s+=`<ellipse cx="${o.x}" cy="${o.y}" rx="${rx}" ry="${ry}" fill="url(#gDisc)" stroke="#6d747b" stroke-width="1.2"/>`;
+ const n=Math.min(6,Math.round(Math.abs(o.q)/QU));
+ if(n>0){const pos=o.q>0,col=pos?'#ff6b6b':'#6ea8ff',sx=mode==='L'?o.x-rx-7:mode==='R'?o.x+rx+7:o.x+rx+7;
+  for(let i=0;i<n;i++){const y=o.y-ry*.75+(i+.5)*ry*1.5/n;s+=`<text x="${sx}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" fill="${col}">${pos?'+':'−'}</text>`}}
+ return s;
+}
+const discRx=()=>4+st.a*YS*Math.sin(st.al*Math.PI/180)*.8;
+function draw(){
+ const xr=xR();
+ $('plateL').innerHTML=plate(PL,-1,1)+`<rect x="${PL-30}" y="${YC-100}" width="60" height="200" fill="transparent"/>`;
+ $('plateR').innerHTML=plate(xr,1,-1);
+ const sL=PL-44,sR=xr+44;let c='';
+ if(st.conn)c+=`<path d="M196 305 C 200 390, ${sL-30} 300, ${sL} 190" stroke="#c62828"/><path d="M232 305 C 240 405, ${sR+50} 395, ${sR} 190" stroke="#1b1b1b"/>`;
+ else c+=`<path d="M196 305 C 196 360, 260 352, 282 338" stroke="#c62828"/><rect x="278" y="331" width="22" height="8" rx="3" fill="#c62828"/><path d="M232 305 C 234 352, 290 356, 308 346" stroke="#1b1b1b"/><rect x="304" y="340" width="22" height="8" rx="3" fill="#1b1b1b"/>`;
+ $('cables').innerHTML=c;
+ // Ladungen + Feldlinien
+ let fd='';
+ if(st.field&&sim.s0>1e-9){
+  const n=Math.max(1,Math.min(20,Math.round(sim.s0/2e-7)));
+  for(let i=0;i<n;i++){const y=YC-86+(i+.5)*172/n;
+   if(xr-PL>30)fd+=`<line x1="${PL+15}" y1="${y}" x2="${xr-15}" y2="${y}" stroke="#ffd34d" stroke-width="1.6" marker-end="url(#mArr)" opacity=".85"/>`;
+   fd+=`<text x="${PL+3}" y="${y+4}" text-anchor="middle" font-size="13" font-weight="700" fill="#ff6b6b">+</text><text x="${xr-3}" y="${y+4}" text-anchor="middle" font-size="15" font-weight="700" fill="#6ea8ff">−</text>`}
+ }
+ $('field').innerHTML=fd;
+ // Plättchen
+ let p='';
+ if(st.tab==='v3'){const rx=discRx();p+=disc(dL,st.a,rx,'L')+disc(dR,st.a,rx,'R')}
+ else p+=disc(tp,st.a,6,'tp');
+ $('probes').innerHTML=p;
+ $('lblE').setAttribute('x',(PL+xr)/2);$('lblE').textContent=`d = ${f(st.d,1)} cm`;
+ // Höhenmarke
+ const lp=$('lblP');
+ if(st.tab==='v1'&&tp.where==='plate'&&tp.at){lp.setAttribute('x',tp.at.side==='in'?tp.x+8:tp.x-8);lp.setAttribute('text-anchor',tp.at.side==='in'?'start':'end');lp.setAttribute('y',76);lp.textContent=`h = ${f(tp.at.h,1)} cm`}
+ else lp.textContent='';
+ $('mtr').textContent=Math.abs(sim.meter)>19.995e-9?'- OL -':(sim.meter*1e9).toFixed(2);
+}
+
+/* ---------- Bedienung ---------- */
+['aBtns1','aBtns2','aBtns3'].forEach(id=>$(id).innerHTML=AOPTS.map(a=>`<button data-a="${a}">Ø ${f(2*a,0)} cm</button>`).join(''));
+function hMax(){return RP-st.a}
+function ui(){
+ const b=sim.busy>0;
+ $('btnConn').setAttribute('aria-pressed',st.conn);$('btnConn').textContent=st.conn?'Verbunden – trennen':'Getrennt – verbinden';
+ $('disRow').hidden=st.conn;
+ $('rngU').value=st.U;$('uVal').textContent=f(st.U,1)+' kV';$('psuU').textContent=st.U.toFixed(1);
+ $('knobU').setAttribute('transform',`rotate(${-135+st.U/10*270} 78 256)`);
+ $('rngD').value=st.d;$('dVal').textContent=f(st.d,1)+' cm';
+ $('chkField').checked=st.field;$('chkAuto').checked=st.auto;
+ document.querySelectorAll('[data-a]').forEach(x=>{x.setAttribute('aria-pressed',+x.dataset.a===st.a);x.disabled=b});
+ document.querySelectorAll('[data-side]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.side===st.side));
+ const hm=hMax();$('rngH').min=-hm;$('rngH').max=hm;if(Math.abs(st.h)>hm)st.h=Math.sign(st.h)*hm;$('rngH').value=st.h;
+ $('hVal').textContent=(st.h>0?'+':'')+f(st.h,1)+' cm';
+ $('btnTouch').disabled=b;$('btnCup').disabled=b||tp.where==='cup';$('btnAuto').disabled=b;
+ $('oE').textContent=fg(Eset()/1000)+' kV/m';
+ $('rngAl').value=st.al;$('alVal').textContent=st.al+'°';
+ const sg=v3.stage,room=st.d>=4;
+ $('btnIn').disabled=b||sg!=='rest'||!room;
+ $('btnSep').disabled=b||!(sg==='in'||sg==='outtog');
+ $('btnOut').disabled=b||!(sg==='in'||sg==='insep');
+ $('btnML').disabled=b||sg!=='outsep'||v3.measured.L;
+ $('btnMR').disabled=b||sg!=='outsep'||v3.measured.R;
+ $('btnRst3').disabled=b;
+ $('rngAl').disabled=b||(sg!=='rest'&&sg!=='in');
+ $('oQL').textContent=v3.qL===null?'–':f(v3.qL*1e9,2)+' nC';$('oQR').textContent=v3.qR===null?'–':f(v3.qR*1e9,2)+' nC';
+ $('btnTake3').disabled=v3.qL===null||v3.qR===null;
+ $('msg3').textContent=!room&&sg==='rest'?'Für die beiden Testplatten den Plattenabstand auf mindestens 4 cm vergrößern.':msg3;
+ $('hint').textContent=st.tab==='v1'&&!b&&tp.where!=='plate'?'auf die linke Platte klicken, um das Plättchen dort anzulegen':'';
+ draw();
+}
+let msg3='';
+function updS0(){if(st.conn)sim.s0=EPS*Eset()}
+$('btnConn').onclick=()=>{st.conn=!st.conn;updS0();ui();save()};
+$('btnDis').onclick=()=>{sim.s0=0;ui()};
+$('rngU').oninput=e=>{st.U=+e.target.value;updS0();onField();renderAll()};
+$('rngD').oninput=e=>{st.d=+e.target.value;updS0();onField();if(st.tab==='v3'&&v3.stage!=='rest'){resetV3()}renderAll()};
+$('chkField').onchange=e=>{st.field=e.target.checked;ui();save()};
+$('chkAuto').onchange=e=>{st.auto=e.target.checked;save()};
+function onField(){ // Influenzladung folgt dem Feld, solange die Testplatten sich im Feld berühren
+ if(v3.stage==='in')setInf();
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-a]');
+ if(a&&!sim.busy){st.a=+a.dataset.a;tp.q=0;tp.at=null;tp.x=REST.x;tp.y=REST.y;tp.where='rest';resetV3();renderAll();return}
+ const s=e.target.closest('[data-side]');if(s){st.side=s.dataset.side;ui();save()}
+});
+$('rngH').oninput=e=>{st.h=+e.target.value;ui();save()};
+
+/* V1 */
+function touch(h,side,cb){
+ const tx=side==='in'?PL+20:PL-20,ty=YC-h*YS;
+ tp.where='moving';
+ go(tp,route(tp,tx,ty),()=>{
+  const q=sLoc(h,side)*Ap();tp.q=q;tp.at={h,side};tp.where='plate';
+  if(!st.conn)sim.s0=Math.max(0,sim.s0-q/APL);
+  if(cb)cb();
+ });
+}
+function toCup(cb){
+ if(st.auto)sim.meter=0;
+ const zero=Math.abs(sim.meter)<1e-12,at=tp.at;tp.where='moving';
+ go(tp,route(tp,CX,CY),()=>{
+  sim.meter+=read(tp.q);tp.q=0;tp.where='cup';tp.at=null;
+  if(cb)cb({at,zero,Q:sim.meter});
+ });
+}
+$('btnTouch').onclick=()=>touch(st.h,st.side);
+$('btnCup').onclick=()=>toCup(r=>{sim.last1=r;$('take1').textContent=(r.zero?'':'Achtung: Das Messgerät war nicht genullt. ')+`Anzeige: ${f(r.Q*1e9,2)} nC`});
+$('btnNull').onclick=()=>{sim.meter=0;ui()};
+$('plateL').addEventListener('click',e=>{
+ if(st.tab!=='v1'||sim.busy)return;
+ const svg=$('scene'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const hm=hMax();st.side=p.x>=PL?'in':'out';st.h=Math.max(-hm,Math.min(hm,Math.round((YC-p.y)/YS*2)/2));save();touch(st.h,st.side);
+});
+const key1=()=>`${st.U}|${st.d}`;
+const lab1=k=>{const[U,d]=k.split('|');return `U = ${f(+U,1)} kV, d = ${f(+d,1)} cm`};
+const ortTxt=at=>at?`${at.side==='in'?'innen':'außen'}, h = ${at.h>0?'+':''}${f(at.h,1)} cm`:'–';
+const cfg1={key:key1,label:lab1,sel:'sel1',tbl:'tbl1',clr:'btnClr1',undo:'btnUndo1',copy:'btnCopy1',info:'copy1',
+ empty:'Noch keine Messwerte. Probeplättchen anlegen, in den Messbecher bringen und übernehmen.',
+ head:()=>['Ort','A\' in cm²','Q in nC'].concat(V1.showS?['Q / A\' in µC/m²']:[]),
+ row:p=>[ortTxt(p.at),f(p.A,2),f(p.Q,2)].concat(V1.showS?[f(p.Q*1e-9/(p.A*1e-4)*1e6,3)]:[])};
+$('btnTake1').onclick=()=>{
+ const r=sim.last1;if(!r){$('take1').textContent='Erst ein Probeplättchen anlegen und in den Messbecher bringen.';return}
+ add(V1,key1(),{at:r.at,A:ApCm(),Q:+(r.Q*1e9).toFixed(2)});sim.last1=null;$('take1').textContent='Übernommen.';render1();
+};
+wireTable(V1,cfg1,()=>render1());
+function chart1(){
+ chart($('chart1'),{series:V1.order.map(k=>({c:colOf(V1,k),pts:V1.series[k].map(p=>({x:p.A,y:p.Q}))})),xl:'A\' in cm²',yl:'Q in nC',fit:V1.fit,line:V1.line,dx:20,dy:2});
+ $('leg1').innerHTML=V1.order.length?V1.order.map(k=>{const m=V1.fit?slope(V1.series[k].map(p=>({x:p.A,y:p.Q}))):null;return `<span><i style="background:${colOf(V1,k)}"></i>${lab1(k)}${m?` · Steigung ≈ ${f(m,3)} nC/cm²`:''}</span>`}).join(''):'<span style="color:var(--mute)">Jede Einstellung von U und d ergibt eine eigene Messreihe.</span>';
+}
+function teach1(){
+ const t=$('teach1');t.hidden=!st.teach;if(!st.teach)return;
+ t.innerHTML=`<h4>Ergebnis</h4>
+<p class="mk">Die Ladungen sind im homogenen Feld gleichmäßig verteilt.</p>
+<p class="mk">Die Ladungsmenge ist proportional zur Fläche A', also Q ~ A' im homogenen Feld.</p>
+<p class="mk">Q / A' = const und gibt die Flächendichte der Ladung an.</p>
+<div class="box">σ = Q / A' &nbsp; mit [σ] = 1 C/m² &nbsp; Flächenladungsdichte</div>
+<p class="note">Zusätzlich sichtbar: Auf der Außenseite sitzt kaum Ladung, und nahe am Plattenrand weicht σ ab (Randeffekt, dort ist das Feld nicht mehr homogen).</p>
+<h4>Aktuelle Werte (Platten Ø ${2*RP} cm)</h4><div class="scroll"><table><tbody>
+<tr><td>Flächenladungsdichte innen (Mitte)</td><td>${sci(sim.s0,2)} C/m²</td></tr>
+<tr><td>Ladung auf dem Probeplättchen (Mitte)</td><td>${f(sim.s0*Ap()*1e9,2)} nC</td></tr>
+<tr><td>Feldstärke im Kondensator</td><td>${fg(sim.s0/EPS/1000)} kV/m</td></tr>
+<tr><td>Ladung einer Kondensatorplatte</td><td>${f(sim.s0*APL*1e9,1)} nC</td></tr>
+</tbody></table></div>
+<p class="note">Zur Frage „Nachweis ohne Messverstärker?“: Bei einigen kV reichen die Ladungen auch für ein empfindliches Elektroskop als qualitativen Nachweis; für Messwerte braucht man das Ladungsmessgerät. Bei getrennten Platten nimmt jede Abnahme etwas Ladung weg.</p>`;
+}
+function render1(){ui();seriesTable(V1,cfg1);chart1();teach1();save()}
+$('chkS1').onchange=e=>{V1.showS=e.target.checked;render1()};
+$('chkFit1').onchange=e=>{V1.fit=e.target.checked;render1()};
+$('chkLine1').onchange=e=>{V1.line=e.target.checked;render1()};
+
+/* V2 */
+$('btnAuto').onclick=()=>{
+ $('take2').textContent='';
+ touch(0,'in',()=>{setTimeout(()=>toCup(r=>{sim.last2={U:st.U,d:st.d,E:Eset(),a:st.a,A:ApCm(),Q:r.Q};$('take2').textContent=`Anzeige: ${f(r.Q*1e9,2)} nC bei E = ${fg(Eset()/1000)} kV/m`}),350)});
+};
+const key2=()=>String(st.a);
+const lab2=k=>`Probeplättchen Ø ${f(2*k,0)} cm`;
+const cfg2={key:key2,label:lab2,sel:'sel2',tbl:'tbl2',clr:'btnClr2',undo:'btnUndo2',copy:'btnCopy2',info:'copy2',
+ empty:'Noch keine Messwerte. U und d einstellen, „Anlegen und messen“, dann übernehmen.',
+ head:()=>['U in kV','d in cm','E in kV/m','Q in nC','σ in µC/m²'].concat(V2.showR?['σ / E in 10⁻¹² C/(V·m)']:[]),
+ row:p=>[f(p.U,1),f(p.d,1),fg(p.E/1000),f(p.Q,2),f(p.s,3)].concat(V2.showR?[p.E?f(p.s*1e-6/p.E*1e12,2):'']:[])};
+$('btnTake2').onclick=()=>{
+ const r=sim.last2;if(!r){$('take2').textContent='Erst „Anlegen und messen“.';return}
+ const Q=+(r.Q*1e9).toFixed(2);
+ add(V2,String(r.a),{U:r.U,d:r.d,E:r.E,Q,s:Q*1e-9/(r.A*1e-4)*1e6});sim.last2=null;$('take2').textContent='Übernommen. Nächste Feldstärke einstellen.';render2();
+};
+wireTable(V2,cfg2,()=>render2());
+function chart2(){
+ chart($('chart2'),{series:V2.order.map(k=>({c:colOf(V2,k),pts:V2.series[k].map(p=>({x:p.E/1000,y:p.s}))})),xl:'E in kV/m',yl:'σ in µC/m²',fit:V2.fit,line:V2.line,dx:200,dy:2});
+ $('leg2').innerHTML=V2.order.length?V2.order.map(k=>{const m=V2.fit?slope(V2.series[k].map(p=>({x:p.E/1000,y:p.s}))):null;return `<span><i style="background:${colOf(V2,k)}"></i>${lab2(k)}${m?` · Steigung ≈ ${f(m*1000,2)} · 10⁻¹² C/(V·m)`:''}</span>`}).join(''):'<span style="color:var(--mute)">Jede Plättchengröße ergibt eine eigene Messreihe.</span>';
+}
+function teach2(){
+ const t=$('teach2');t.hidden=!st.teach;if(!st.teach)return;
+ const all=V2.order.flatMap(k=>V2.series[k].map(p=>({x:p.E/1000,y:p.s}))),m=slope(all);
+ t.innerHTML=`<h4>2. Vermutung: σ ~ E ?</h4>
+<p class="mk">Misst man die Flächenladungsdichte σ bei verschiedenen Feldstärken E, so bestätigt sich die Vermutung: σ / E = const.</p>
+<div class="box">σ = ε₀ · E &nbsp;&nbsp; Der Proportionalitätsfaktor ε₀ heißt <b>elektrische Feldkonstante</b></div>
+<div class="box">Literaturwert: ε₀ = 8,85419 · 10⁻¹² C/(V·m)</div>
+<p class="mk">Antwort auf die Ausgangsfrage: E = σ / ε₀ = Q / (ε₀ · A). Die Feldstärke ist proportional zur Flächenladungsdichte der felderzeugenden Ladungen.</p>
+<p class="note">Beispiel aus dem Skript: d = 4,5 cm, U₁ = 3 kV und U₂ = 6 kV. Doppelte Spannung ergibt E₂ = 2 · E₁, doppelt so viele Feldlinien und doppelt so viel Ladung auf den Platten (mit „Ladungen und Feldlinien einblenden“ zeigen).</p>
+${m?`<p class="note">Aus allen bisherigen Messwerten: ε₀ ≈ ${f(m*1000,2)} · 10⁻¹² C/(V·m), Abweichung ${f((m*1000/8.854-1)*100,1)} %.</p>`:''}`;
+}
+function render2(){ui();seriesTable(V2,cfg2);chart2();teach2();save()}
+$('chkR2').onchange=e=>{V2.showR=e.target.checked;render2()};
+$('chkFit2').onchange=e=>{V2.fit=e.target.checked;render2()};
+$('chkLine2').onchange=e=>{V2.line=e.target.checked;render2()};
+
+/* V3: Influenz */
+const xc=()=>(PL+xR())/2;
+function setInf(){const q=sim.s0*Ap()*Math.cos(st.al*Math.PI/180);dL.q=-q;dR.q=q}
+function resetV3(){dL.path=[];dR.path=[];dL.cb=dR.cb=null;sim.busy=Math.max(0,sim.busy-0);dL.x=REST.x-3;dR.x=REST.x+3;dL.y=dR.y=REST.y;dL.q=dR.q=0;v3.stage='rest';v3.qL=v3.qR=null;v3.measured={L:false,R:false};msg3=''}
+function both(pL,pR,cb){let n=2;const done=()=>{if(--n===0&&cb)cb()};go(dL,pL,done);go(dR,pR,done)}
+$('btnIn').onclick=()=>{const x=xc();msg3='';
+ const o=discRx();both(route(dL,x-o,YC),route(dR,x+o,YC),()=>{v3.stage='in';setInf();msg3='Die Testplatten berühren sich im Feld. Ladungen werden verschoben.'})};
+$('btnSep').onclick=()=>{
+ if(v3.stage==='in'){const g=Math.min(30,st.d*K/2-24),x=xc();
+  both([{x:x-g,y:YC}],[{x:x+g,y:YC}],()=>{v3.stage='insep';msg3='Getrennt im Feld. Jetzt herausnehmen und messen.'})}
+ else{both([{x:dL.x-16,y:dL.y}],[{x:dR.x+16,y:dR.y}],()=>{v3.stage='outsep';msg3='Außerhalb des Feldes getrennt.'})}
+};
+$('btnOut').onclick=()=>{
+ const tog=v3.stage==='in';
+ if(tog){dL.q=dR.q=0}
+ both([{x:dL.x,y:YL},{x:REST.x-(tog?3:20),y:REST.y}],[{x:dR.x,y:YL},{x:REST.x+(tog?3:20),y:REST.y}],()=>{
+  v3.stage=tog?'outtog':'outsep';msg3=tog?'Die Testplatten berühren sich noch. Jetzt erst trennen.':'Herausgenommen. Jetzt jede Testplatte einzeln messen.'})};
+function meas(o,side){
+ sim.meter=0;const back={x:o.x,y:o.y};
+ go(o,route(o,CX,CY),()=>{sim.meter+=read(o.q);o.q=0;if(side==='L')v3.qL=sim.meter;else v3.qR=sim.meter;v3.measured[side]=true;
+  setTimeout(()=>go(o,route(o,back.x,back.y),()=>{if(v3.measured.L&&v3.measured.R)msg3='Beide Testplatten gemessen. Werte übernehmen.'}),500)});
+}
+$('btnML').onclick=()=>meas(dL,'L');
+$('btnMR').onclick=()=>meas(dR,'R');
+$('btnRst3').onclick=()=>{resetV3();ui()};
+$('rngAl').oninput=e=>{st.al=+e.target.value;if(v3.stage==='in')setInf();ui();save()};
+const key3=()=>String(st.a);
+const lab3=k=>`Testplatten Ø ${f(2*k,0)} cm`;
+const cfg3={key:key3,label:lab3,sel:'sel3',tbl:'tbl3',clr:'btnClr3',undo:'btnUndo3',copy:'btnCopy3',info:'copy3',
+ empty:'Noch keine Messwerte. Testplatten ins Feld bringen, trennen, herausnehmen und beide messen.',
+ head:()=>['E in kV/m','Neigung','Q\' links in nC','Q\' rechts in nC'].concat(V3.showS?['σ\' in µC/m²']:[]),
+ row:p=>[fg(p.E/1000),p.al+'°',f(p.qL,2),f(p.qR,2)].concat(V3.showS?[f((Math.abs(p.qL)+Math.abs(p.qR))/2*1e-9/(p.A*1e-4)*1e6,3)]:[])};
+$('btnTake3').onclick=()=>{
+ add(V3,key3(),{E:Eset(),al:st.al,A:ApCm(),qL:+(v3.qL*1e9).toFixed(2),qR:+(v3.qR*1e9).toFixed(2)});
+ $('take3').textContent='Übernommen.';resetV3();render3();
+};
+wireTable(V3,cfg3,()=>render3());
+function chart3(){
+ const pts=k=>V3.series[k].filter(p=>p.al===0).map(p=>({x:p.E/1000,y:(Math.abs(p.qL)+Math.abs(p.qR))/2*1e-9/(p.A*1e-4)*1e6}));
+ chart($('chart3'),{series:V3.order.map(k=>({c:colOf(V3,k),pts:pts(k)})),xl:'E in kV/m',yl:'σ\' in µC/m²',fit:V3.fit,line:V3.line,dx:200,dy:2});
+ $('leg3').innerHTML=(V3.order.length?V3.order.map(k=>{const m=V3.fit?slope(pts(k)):null;return `<span><i style="background:${colOf(V3,k)}"></i>${lab3(k)}${m?` · Steigung ≈ ${f(m*1000,2)} · 10⁻¹² C/(V·m)`:''}</span>`}).join(''):'<span style="color:var(--mute)">Diagramm: Messungen senkrecht zu den Feldlinien (Neigung 0°).</span>');
+}
+function teach3(){
+ const t=$('teach3');t.hidden=!st.teach;if(!st.teach)return;
+ t.innerHTML=`<h4>Beobachtung</h4><ul>
+<li><span class="mk">Die senkrecht zu den Feldlinien stehenden Testplatten berühren sich.</span></li>
+<li><span class="mk">In den Testplatten werden Ladungen verschoben.</span></li>
+<li><span class="mk">Nach dem Trennen der Platten zeigt sich, dass die Influenzladungen +Q' bzw. −Q' die gleiche Flächenladungsdichte σ wie die Kondensatorplatten aufweisen.</span></li></ul>
+<p class="note">Aktuell: σ der Kondensatorplatten = ${f(sim.s0*1e6,3)} µC/m², erwartete Influenzladung Q' = ε₀ · E · A' = ${f(sim.s0*Ap()*1e9,2)} nC. Geneigte Testplatten erfassen nur die Feldkomponente senkrecht zur Plattenfläche: Q' = ε₀ · E · A' · cos α. Werden die Testplatten erst außerhalb des Feldes getrennt, misst man keine Ladung.</p>`;
+}
+function render3(){ui();seriesTable(V3,cfg3);chart3();teach3();save()}
+$('chkS3').onchange=e=>{V3.showS=e.target.checked;render3()};
+$('chkFit3').onchange=e=>{V3.fit=e.target.checked;render3()};
+$('chkLine3').onchange=e=>{V3.line=e.target.checked;render3()};
+
+/* ---------- Tabs, Lehrkraft, Schleife ---------- */
+function renderAll(){render1();render2();render3()}
+function teachUeb(){document.querySelectorAll('[data-sol]').forEach(x=>x.hidden=!st.teach)}
+function showTab(t){
+ if(sim.busy)return;
+ st.tab=['v1','v2','v3','ueb'].includes(t)?t:'v1';
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===st.tab));
+ $('lab').hidden=st.tab==='ueb';$('ueb').hidden=st.tab!=='ueb';
+ document.querySelectorAll('[data-p]').forEach(x=>x.hidden=x.dataset.p!==st.tab);
+ if(st.tab!=='v3')resetV3();
+ if(st.tab==='v3'){tp.x=REST.x;tp.y=REST.y;tp.q=0;tp.where='rest';tp.at=null}
+ if(location.hash.slice(1)!==st.tab)history.replaceState(null,'','#'+st.tab);
+ renderAll();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+$('chkT').checked=st.teach;$('chkT').onchange=e=>{st.teach=e.target.checked;teach1();teach2();teach3();teachUeb();save()};
+teachUeb();
+for(const [id,fn] of [['chart1',chart1],['chart2',chart2],['chart3',chart3]])new ResizeObserver(fn).observe($(id));
+
+showTab(location.hash.slice(1)||st.tab);
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!st.conn)sim.s0*=Math.exp(-dt/TAU);
+ const moving=tp.path.length||dL.path.length||dR.path.length;
+ stepObj(tp,dt);stepObj(dL,dt);stepObj(dR,dt);
+ if(moving)draw();
+ acc+=dt;if(acc>.5){acc=0;if(st.teach){if(st.tab==='v1')teach1();if(st.tab==='v3')teach3()}if(!st.conn)draw()}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
