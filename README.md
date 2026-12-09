@@ -5,6 +5,10 @@ Interaktive Simulationen für den Physikunterricht.
 ## TG13
 - [Überlagerung von Wellen](TG13/wellen-ueberlagerung.html): Überlagerung von Störungen (7.2.1) und stehende Welle (7.2.2)
 
+## MPG
+### Hydrostatik
+- [Auftrieb](MPG/Hydrostatik/auftrieb.html): Druckkräfte auf Ober- und Unterseite eines Quaders, Auftriebskraft F_A = ρ·g·V, Steigen/Schweben/Sinken
+
 ## Lizenz
 - Unterrichtsinhalte (Texte, Merksätze, Gestaltung): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 - Programmcode (HTML/CSS/JavaScript): MIT
