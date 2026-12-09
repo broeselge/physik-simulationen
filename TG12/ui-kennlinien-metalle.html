@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U-I-Kennlinien Metalle</title>
+<meta name="claude:search" content="Interaktive Laborsimulation zur Aufnahme von U-I-Kennlinien metallischer Drähte (Konstantan, Eisen, Kupfer). Man stellt am Labornetzgerät die Spannung ein, liest Volt- und Amperemeter ab, übernimmt Messwerte in eine Tabelle und sieht die Kennlinie im Diagramm. Der Draht erwärmt sich realistisch und glüht bei hoher Leistung; ein virtueller Physik-Laborversuch zum Ohmschen Gesetz.">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* VOICE everyday learning: a calm lab bench, precise like a good lab manual
+   IDEA the real school lab table: grey bench PSU, two yellow multimeters, a wire spanned between insulating posts
+   PICTURE the bench scene drawn large, live displays, wire glows as it heats
+   COLOUR slate bench field, white page, multimeter yellow, signal red for CC/hot, series in blue/red/amber
+   TYPE Atkinson Hyperlegible + JetBrains Mono for LCD digits (self-hosted in ../fonts)
+   LAYOUT title, bench scene full width, control strip; then chart beside table (stacked on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#14181d,#e6e9ed);--mute:light-dark(#5b6570,#9aa4ae);--line:light-dark(#d9dee3,#2c333a);--panel:light-dark(#f3f5f7,#1a1f24);--bench:#2e3842;--red:#e03131;--acc:#2563eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,16px)}
+header{padding:22px 0 14px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);max-width:60ch}
+.benchband{background:linear-gradient(#36424d,#26303a);overflow:hidden}
+.scene{display:block;width:100%;height:auto;max-height:460px;overflow:visible}
+.ctrl{background:var(--panel);border-bottom:1px solid var(--line)}
+.ctrl .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px 28px;padding-block:18px}
+.grp h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.big{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%}
+button.big:disabled{opacity:.45;cursor:not-allowed}
+button.pwr[aria-pressed=true]{background:#1f9d55;border-color:#1f9d55;color:#fff}
+select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.row label{display:flex;gap:6px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+.uval{font:600 28px/1 "JetBrains Mono",ui-monospace,monospace;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.res .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;padding-block:24px 40px}
+@media(max-width:820px){.res .wrap{grid-template-columns:minmax(0,1fr)}}
+h3{font-size:20px;margin:0 0 6px;letter-spacing:-.01em}
+.fig{position:relative;height:clamp(300px,42vw,420px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:13px;fill:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.opts{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px}
+.opts label{display:flex;gap:6px;align-items:center;min-height:36px}
+.opts input{width:18px;height:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+td.n{font-variant-numeric:tabular-nums}
+td button{min-height:32px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:18px 0}
+.teacher{margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:10px;font-size:14px}
+.teacher table{font-size:14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.uval{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap"><header>
+<h1>U-I-Kennlinien von Metallen</h1>
+<p>Netzgerät einschalten, Spannung in Schritten erhöhen, Spannung und Stromstärke an den Multimetern ablesen und als Messwert übernehmen.</p>
+</header></div>
+
+<div class="benchband"><div class="wrap">
+<svg class="scene" id="scene" viewBox="0 0 1000 400" role="img" aria-label="Versuchsaufbau: Netzgerät, Amperemeter in Reihe, Draht zwischen zwei Isolierstützen, Voltmeter parallel zum Draht">
+<defs>
+<linearGradient id="gPsu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9dde1"/><stop offset="1" stop-color="#aeb5bc"/></linearGradient>
+<linearGradient id="gMm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7cf3d"/><stop offset="1" stop-color="#e0a912"/></linearGradient>
+<linearGradient id="gLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d6b8"/><stop offset="1" stop-color="#aebe98"/></linearGradient>
+<linearGradient id="gPost" x1="0" x2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".45" stop-color="#6b6b6b"/><stop offset="1" stop-color="#2a2a2a"/></linearGradient>
+<g id="jackR"><circle r="11" fill="#7a1010"/><circle r="8" fill="#d42a2a"/><circle r="3" fill="#3a0505"/></g>
+<g id="jackB"><circle r="11" fill="#0d0d0d"/><circle r="8" fill="#2b2b2b"/><circle r="3" fill="#000"/></g>
+</defs>
+<!-- bench surface -->
+<rect x="-1000" y="335" width="3000" height="65" fill="#1d252c"/>
+<rect x="-1000" y="335" width="3000" height="3" fill="#4a5864"/>
+<!-- shadows -->
+<ellipse cx="160" cy="338" rx="150" ry="8" fill="#000" opacity=".35"/>
+<ellipse cx="395" cy="338" rx="78" ry="6" fill="#000" opacity=".3"/>
+
+<!-- PSU -->
+<g id="psu">
+<rect x="20" y="120" width="280" height="215" rx="10" fill="url(#gPsu)"/>
+<rect x="20" y="120" width="280" height="6" rx="3" fill="#eef0f2"/>
+<rect x="36" y="140" width="248" height="70" rx="6" fill="#111"/>
+<text x="48" y="160" font-size="11" fill="#7a8a99" font-family="Atkinson Hyperlegible, sans-serif">V</text>
+<text x="168" y="160" font-size="11" fill="#7a8a99" font-family="Atkinson Hyperlegible, sans-serif">A</text>
+<text id="psuU" x="150" y="198" text-anchor="end" font-size="34" fill="#ff5a4a" font-family="JetBrains Mono, monospace">0.0</text>
+<text id="psuI" x="272" y="198" text-anchor="end" font-size="34" fill="#ff5a4a" font-family="JetBrains Mono, monospace">0.00</text>
+<circle cx="90" cy="252" r="26" fill="#2a2f35"/><circle cx="90" cy="252" r="20" fill="#3c434b"/>
+<line id="knobU" x1="90" y1="252" x2="90" y2="236" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<text x="90" y="296" text-anchor="middle" font-size="12" fill="#333" font-family="Atkinson Hyperlegible, sans-serif">Spannung</text>
+<circle cx="170" cy="252" r="20" fill="#2a2f35"/><circle cx="170" cy="252" r="15" fill="#3c434b"/>
+<line id="knobI" x1="170" y1="252" x2="170" y2="240" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<text x="170" y="296" text-anchor="middle" font-size="12" fill="#333" font-family="Atkinson Hyperlegible, sans-serif">Strom</text>
+<circle id="ledCC" cx="218" cy="236" r="5" fill="#5a2020"/><text x="228" y="240" font-size="11" fill="#333" font-family="Atkinson Hyperlegible, sans-serif">CC</text>
+<circle id="ledOn" cx="218" cy="256" r="5" fill="#1d3a26"/><text x="228" y="260" font-size="11" fill="#333" font-family="Atkinson Hyperlegible, sans-serif">Ein</text>
+<use href="#jackR" x="240" y="305"/><use href="#jackB" x="276" y="305"/>
+<text x="240" y="327" text-anchor="middle" font-size="12" fill="#333">+</text><text x="276" y="327" text-anchor="middle" font-size="12" fill="#333">−</text>
+<text x="36" y="326" font-size="12" fill="#444" font-family="Atkinson Hyperlegible, sans-serif" id="psuLbl">Labornetzgerät 0–30 V / 5 A</text>
+</g>
+
+<!-- cables (drawn under meters) -->
+<g fill="none" stroke-linecap="round" stroke-width="6">
+<path d="M240 305 C 250 360, 380 370, 372 262" stroke="#c62828"/>
+<path d="M418 262 C 420 340, 470 330, 500 314" stroke="#1b1b1b"/>
+<path d="M976 314 C 1000 380, 300 395, 276 305" stroke="#1b1b1b"/>
+<path d="M722 238 C 700 300, 540 270, 512 300" stroke="#c62828" stroke-width="5"/>
+<path d="M758 238 C 790 300, 950 270, 964 300" stroke="#1b1b1b" stroke-width="5"/>
+</g>
+
+<!-- Ammeter -->
+<g id="amm">
+<rect x="335" y="60" width="120" height="235" rx="14" fill="url(#gMm)"/>
+<rect x="348" y="74" width="94" height="200" rx="8" fill="#26292d"/>
+<rect x="356" y="84" width="78" height="46" rx="4" fill="url(#gLcd)"/>
+<text id="ammT" x="428" y="120" text-anchor="end" font-size="25" fill="#1b2414" font-family="JetBrains Mono, monospace">0.00</text>
+<text x="395" y="150" text-anchor="middle" font-size="12" fill="#cfd3d6">A⎓ · 20 A</text>
+<circle cx="395" cy="190" r="22" fill="#3a3f45"/><line x1="395" y1="190" x2="378" y2="176" stroke="#f7cf3d" stroke-width="4" stroke-linecap="round"/>
+<text x="395" y="232" text-anchor="middle" font-size="18" fill="#f7cf3d" font-weight="700">A</text>
+<use href="#jackR" transform="translate(372 262) scale(.75)"/><use href="#jackB" transform="translate(418 262) scale(.75)"/>
+</g>
+<!-- Voltmeter -->
+<g id="vm">
+<rect x="680" y="20" width="120" height="235" rx="14" fill="url(#gMm)"/>
+<rect x="693" y="34" width="94" height="200" rx="8" fill="#26292d"/>
+<rect x="701" y="44" width="78" height="46" rx="4" fill="url(#gLcd)"/>
+<text id="vmT" x="773" y="80" text-anchor="end" font-size="25" fill="#1b2414" font-family="JetBrains Mono, monospace">0.00</text>
+<text x="740" y="110" text-anchor="middle" font-size="12" fill="#cfd3d6">V⎓ · auto</text>
+<circle cx="740" cy="150" r="22" fill="#3a3f45"/><line x1="740" y1="150" x2="757" y2="136" stroke="#f7cf3d" stroke-width="4" stroke-linecap="round"/>
+<text x="740" y="192" text-anchor="middle" font-size="18" fill="#f7cf3d" font-weight="700">V</text>
+<use href="#jackR" transform="translate(722 238) scale(.75)"/><use href="#jackB" transform="translate(758 238) scale(.75)"/>
+</g>
+<!-- posts + wire -->
+<g>
+<rect x="498" y="296" width="24" height="40" rx="3" fill="url(#gPost)"/><rect x="494" y="292" width="32" height="10" rx="3" fill="#555"/>
+<rect x="952" y="296" width="24" height="40" rx="3" fill="url(#gPost)"/><rect x="948" y="292" width="32" height="10" rx="3" fill="#555"/>
+<g id="wire"></g>
+<text id="wireLbl" x="737" y="356" text-anchor="middle" font-size="15" fill="#dfe5ea" font-family="Atkinson Hyperlegible, sans-serif">Konstantan · 1 m · Ø 0,2 mm</text>
+<text id="tempLbl" x="737" y="384" text-anchor="middle" font-size="14" fill="#ffb199" font-family="Atkinson Hyperlegible, sans-serif"></text>
+<text id="burnLbl" x="737" y="262" text-anchor="middle" font-size="16" fill="#ff8a7a" font-weight="700" font-family="Atkinson Hyperlegible, sans-serif"></text>
+</g>
+</svg>
+</div></div>
+
+<section class="ctrl"><div class="wrap">
+<div class="grp">
+<h2>Draht</h2>
+<div class="seg" id="matBtns"></div>
+<div class="row">
+<label>Länge <select id="selL"><option value="0.5">0,5 m</option><option value="1" selected>1 m</option><option value="2">2 m</option></select></label>
+<label>Ø <select id="selD"><option value="0.1">0,1 mm</option><option value="0.2" selected>0,2 mm</option><option value="0.3">0,3 mm</option><option value="0.5">0,5 mm</option></select></label>
+</div>
+<div class="row"><button id="btnNew" hidden>Neuen Draht einspannen</button></div>
+</div>
+<div class="grp">
+<h2>Netzgerät</h2>
+<div class="row" style="margin-top:0">
+<button class="pwr" id="btnPwr" aria-pressed="false">Aus</button>
+<span class="uval" id="uSet">0,0 V</span>
+</div>
+<input type="range" id="rngU" min="0" max="30" step="0.1" value="0" aria-label="Spannung einstellen">
+<div class="row" style="margin-top:0">
+<button data-du="-1">−1</button><button data-du="-0.1">−0,1</button><button data-du="0.1">+0,1</button><button data-du="1">+1</button>
+</div>
+<div class="row">
+<label>Strombegrenzung <select id="selLim"></select></label>
+<label>max. <select id="selImax"><option value="3">3 A</option><option value="5" selected>5 A</option><option value="10">10 A</option></select></label>
+</div>
+</div>
+<div class="grp">
+<h2>Messung</h2>
+<button class="big" id="btnTake" disabled>Messwert übernehmen</button>
+<p class="note" id="takeInfo">Netzgerät ist aus.</p>
+<p class="note">Wie im Labor: Messwerte zügig aufnehmen, danach abschalten. Der Draht erwärmt sich bei hoher Leistung und kann durchbrennen.</p>
+<div class="opts" style="margin-top:6px"><label><input type="checkbox" id="chkT"> Lehrkraft-Modus (Temperatur, Materialdaten)</label></div>
+</div>
+</div></section>
+
+<section class="res"><div class="wrap">
+<div>
+<h3 id="chartTitle">Kennlinien</h3>
+<div class="legend" id="legend"></div>
+<div class="fig"><svg id="chart"></svg></div>
+<div class="opts">
+<label><input type="checkbox" id="chkSwap"> Achsen tauschen (U über I)</label>
+<label><input type="checkbox" id="chkFit"> Ursprungsgerade einpassen</label>
+<label><input type="checkbox" id="chkLine" checked> Punkte verbinden</label>
+</div>
+</div>
+<div>
+<h3>Messtabelle</h3>
+<div class="row" style="margin-top:0">
+<label>Messreihe <select id="selSeries"></select></label>
+</div>
+<div class="scroll"><table id="tbl"></table></div>
+<div class="row">
+<button id="btnCopy">Tabelle kopieren</button>
+<button id="btnClr">Messreihe löschen</button>
+<button id="btnUndo" hidden>Rückgängig</button>
+</div>
+<p class="note" id="copyInfo">Kopiert als Tabulator-getrennte Werte mit Dezimalkomma, z.&nbsp;B. für Excel.</p>
+<div class="opts"><label><input type="checkbox" id="chkR"> Spalte R = U / I anzeigen</label></div>
+<div class="teacher" id="teach" hidden></div>
+</div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const FE=[[20,1],[100,1.42],[200,2.0],[300,2.7],[400,3.5],[500,4.4],[600,5.4],[700,6.6],[800,7.8],[900,8.2],[1000,8.5],[1200,9.0],[1600,9.6]];
+const lerp=(t,T)=>{for(let i=1;i<t.length;i++)if(T<=t[i][0]){const a=t[i-1],b=t[i];return a[1]+(b[1]-a[1])*(T-a[0])/(b[0]-a[0])}return t[t.length-1][1]};
+const MAT={
+ konst:{name:'Konstantan',rho:0.49,r:T=>1+1e-5*(T-20),dens:8900,c:410,eps:.3,melt:1270,col:'#c9ccd1',alpha:'≈ 0,00001 1/K'},
+ eisen:{name:'Eisen',rho:0.10,r:T=>lerp(FE,T),dens:7870,c:450,eps:.6,melt:1538,col:'#8d949b',alpha:'≈ 0,0065 1/K (stark steigend)'},
+ kupfer:{name:'Kupfer',rho:0.0178,r:T=>1+.0039*(T-20)+6e-7*(T-20)**2,dens:8960,c:385,eps:.2,melt:1085,col:'#d08a4e',alpha:'≈ 0,0039 1/K'}
+};
+const PAL=['#2563eb','#dc2626','#d97706','#059669','#7c3aed','#0891b2','#db2777','#4b5563'];
+const RS=0.05, SIG=5.67e-8, T0=20;
+const f=(x,d)=>x.toFixed(d).replace('.',',');
+const fg=x=>{const a=Math.abs(x);return a>=100?f(x,0):a>=10?f(x,1):a>=1?f(x,2):f(x,3)};
+
+let st={mat:'konst',L:1,d:0.2,Imax:5,lim:5,U:0,on:false,swap:false,fit:false,line:true,showR:false,teach:false,series:{},order:[],sel:null};
+const sim={T:T0,I:0,broken:false,Uout:0,cc:false};
+let undo=null;
+try{const s=JSON.parse(localStorage.getItem('uik-v1')||'null');if(s)Object.assign(st,s,{on:false})}catch(e){}
+const hot=window.claude?.hot;
+if(hot?.data&&hot.data.series)Object.assign(st,hot.data,{on:false});
+hot?.snapshot?.(()=>st);
+const save=()=>{try{localStorage.setItem('uik-v1',JSON.stringify(st))}catch(e){}};
+
+const geo=()=>{const m=MAT[st.mat],dm=st.d*1e-3,Amm=Math.PI*(st.d/2)**2;return{m,R20:m.rho*st.L/Amm,Asurf:Math.PI*dm*st.L,C:m.dens*Math.PI*(dm/2)**2*st.L*m.c,Amm}};
+const key=()=>`${st.mat}|${st.L}|${st.d}`;
+const label=k=>{const[m,L,d]=k.split('|');return `${MAT[m].name}, ${String(L).replace('.',',')} m, Ø ${String(d).replace('.',',')} mm`};
+
+function step(dt){
+ const g=geo();
+ let I=0,Uout=0,cc=false;
+ const R=g.R20*g.m.r(sim.T);
+ if(st.on){
+  if(sim.broken){Uout=st.U}
+  else{I=st.U/(R+RS);if(I>st.lim){I=st.lim;cc=true}Uout=cc?I*(R+RS):st.U}
+ }
+ const P=I*I*R, dT=sim.T-T0, h=55+.05*dT;
+ const loss=g.Asurf*(h*dT+g.m.eps*SIG*((sim.T+273)**4-(T0+273)**4));
+ sim.T+=(P-loss)/g.C*dt;
+ if(sim.T<T0)sim.T=T0;
+ if(sim.T>=g.m.melt&&!sim.broken){sim.broken=true;sim.T=g.m.melt;drawWire();ui()}
+ sim.I=sim.broken?0:I;sim.Uout=Uout;sim.cc=cc;sim.Uw=sim.broken?Uout:I*R;
+}
+
+// meter readings
+let rd={U:0,I:0,Us:'0.00',Is:'0.00'};
+const noise=()=>(Math.random()-.5)*1.2;
+function readMeters(){
+ const Uw=st.on?sim.Uw:0, I=st.on?sim.I:0;
+ let ud=Uw<1.999?3:Uw<19.99?2:1;
+ const Ur=Math.max(0,Math.round(Uw*10**ud+(Uw>0?noise():0))/10**ud);
+ const Ir=Math.max(0,Math.round(I*100+(I>0?noise():0))/100);
+ rd={U:Ur,I:Ir,Us:Ur.toFixed(ud),Is:Ir.toFixed(2),ud};
+ $('vmT').textContent=rd.Us;$('ammT').textContent=rd.Is;
+ $('psuU').textContent=st.on?sim.Uout.toFixed(1):'';
+ $('psuI').textContent=st.on?I.toFixed(2):'';
+ $('ledCC').setAttribute('fill',st.on&&sim.cc?'#ff3b30':'#5a2020');
+ $('ledOn').setAttribute('fill',st.on?'#36e06f':'#1d3a26');
+ $('tempLbl').textContent=st.teach?`Drahttemperatur ≈ ${Math.round(sim.T)} °C · R ≈ ${fg(geo().R20*geo().m.r(sim.T))} Ω`:'';
+ glow();
+ if(st.on&&!sim.broken)drawChart();
+}
+
+function wirePath(broken){const sag=4+st.L*3;if(!broken)return[`M510 300 Q 737 ${300+sag*2} 964 300`];return[`M510 300 Q 610 ${300+sag} 724 ${305+sag}`,`M752 ${306+sag} Q 860 ${300+sag} 964 300`]}
+function drawWire(){
+ const m=MAT[st.mat],w=1.5+st.d*8;
+ $('wire').innerHTML=wirePath(sim.broken).map(d=>`<path d="${d}" fill="none" stroke="${m.col}" stroke-width="${w}" stroke-linecap="round"/><path class="gl" d="${d}" fill="none" stroke="#f00" stroke-opacity="0" stroke-width="${w*4}" stroke-linecap="round"/><path class="gc" d="${d}" fill="none" stroke="#f00" stroke-opacity="0" stroke-width="${w}" stroke-linecap="round"/>`).join('');
+ $('wireLbl').textContent=label(key()).replace(/, /g,' · ');
+ $('burnLbl').textContent=sim.broken?'Draht durchgebrannt!':'';
+ $('btnNew').hidden=!sim.broken;
+}
+function glow(){
+ const T=sim.T, a=Math.max(0,Math.min(1,(T-480)/350));
+ const t=Math.max(0,Math.min(1,(T-500)/800));
+ const col=`rgb(255,${Math.round(40+190*t)},${Math.round(20+120*Math.max(0,t-.5)*2)})`;
+ document.querySelectorAll('#wire .gl').forEach(p=>{p.setAttribute('stroke',col);p.setAttribute('stroke-opacity',(a*.45).toFixed(2))});
+ document.querySelectorAll('#wire .gc').forEach(p=>{p.setAttribute('stroke',col);p.setAttribute('stroke-opacity',a.toFixed(2))});
+}
+
+// controls
+$('matBtns').innerHTML=Object.entries(MAT).map(([k,m])=>`<button data-mat="${k}">${m.name}</button>`).join('');
+function ui(){
+ document.querySelectorAll('[data-mat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mat===st.mat));
+ $('selL').value=String(st.L);$('selD').value=String(st.d);$('selImax').value=String(st.Imax);
+ $('selLim').innerHTML=Array.from({length:st.Imax*2},(_,i)=>(i+1)/2).map(v=>`<option value="${v}">${f(v,1)} A${v===st.Imax?' (aus)':''}</option>`).join('');
+ $('selLim').value=String(st.lim);
+ $('btnPwr').setAttribute('aria-pressed',st.on);$('btnPwr').textContent=st.on?'Ein':'Aus';
+ $('rngU').value=st.U;$('uSet').textContent=f(st.U,1)+' V';
+ $('knobU').setAttribute('transform',`rotate(${-135+st.U/30*270} 90 252)`);
+ $('knobI').setAttribute('transform',`rotate(${-135+st.lim/st.Imax*270} 170 252)`);
+ $('psuLbl').textContent=`Labornetzgerät 0–30 V / ${st.Imax} A`;
+ $('btnTake').disabled=!st.on||sim.broken;
+ $('takeInfo').textContent=!st.on?'Netzgerät ist aus.':sim.broken?'Kein Stromkreis: Draht ersetzen.':`Messreihe: ${label(key())}`;
+ for(const id of['chkSwap','chkFit','chkLine','chkR','chkT'])$(id).checked=st[{chkSwap:'swap',chkFit:'fit',chkLine:'line',chkR:'showR',chkT:'teach'}[id]];
+ teacher();
+}
+function setU(v){st.U=Math.round(Math.max(0,Math.min(30,v))*10)/10;ui();save()}
+function newWire(){sim.T=T0;sim.broken=false;drawWire();ui()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.mat){st.mat=b.dataset.mat;st.on=false;newWire();st.sel=key();renderAll()}
+ else if(b.dataset.du)setU(st.U+parseFloat(b.dataset.du));
+});
+$('btnPwr').onclick=()=>{st.on=!st.on;ui()};
+$('rngU').oninput=e=>setU(parseFloat(e.target.value));
+$('selL').onchange=e=>{st.L=parseFloat(e.target.value);st.on=false;newWire();st.sel=key();renderAll()};
+$('selD').onchange=e=>{st.d=parseFloat(e.target.value);st.on=false;newWire();st.sel=key();renderAll()};
+$('selImax').onchange=e=>{st.Imax=parseInt(e.target.value);st.lim=st.Imax;ui();save()};
+$('selLim').onchange=e=>{st.lim=parseFloat(e.target.value);ui();save()};
+$('btnNew').onclick=()=>{st.on=false;newWire()};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowUp'){setU(st.U+(e.shiftKey?1:.1));e.preventDefault()}if(e.key==='ArrowDown'){setU(st.U-(e.shiftKey?1:.1));e.preventDefault()}});
+const chk=(id,k)=>$(id).onchange=e=>{st[k]=e.target.checked;renderAll()};
+chk('chkSwap','swap');chk('chkFit','fit');chk('chkLine','line');chk('chkR','showR');chk('chkT','teach');
+
+$('btnTake').onclick=()=>{
+ const k=key();if(!st.series[k]){st.series[k]={pts:[]};st.order.push(k)}
+ st.series[k].pts.push({U:rd.U,I:rd.I,ud:rd.ud});st.sel=k;undo=null;renderAll();
+ $('takeInfo').textContent=`Übernommen: U = ${f(rd.U,rd.ud)} V, I = ${f(rd.I,2)} A`;
+};
+$('selSeries').onchange=e=>{st.sel=e.target.value;renderTable()};
+$('btnClr').onclick=()=>{const k=st.sel;if(!st.series[k])return;undo={k,s:st.series[k],i:st.order.indexOf(k)};delete st.series[k];st.order=st.order.filter(x=>x!==k);st.sel=st.order[0]||key();renderAll();$('btnUndo').hidden=false};
+$('btnUndo').onclick=()=>{if(!undo)return;st.series[undo.k]=undo.s;st.order.splice(undo.i,0,undo.k);st.sel=undo.k;undo=null;renderAll()};
+$('tbl').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;st.series[st.sel].pts.splice(+b.dataset.del,1);renderAll()};
+$('btnCopy').onclick=async()=>{const s=st.series[st.sel];if(!s)return;
+ const rows=[['Nr','U in V','I in A'].concat(st.showR?['R in Ω']:[])].concat(s.pts.map((p,i)=>[i+1,f(p.U,p.ud??2),f(p.I,2)].concat(st.showR?[p.I>0?fg(p.U/p.I):'']:[])));
+ try{await navigator.clipboard.writeText(label(st.sel)+'\n'+rows.map(r=>r.join('\t')).join('\n'));$('copyInfo').textContent='Tabelle in die Zwischenablage kopiert.'}catch(err){$('copyInfo').textContent='Kopieren wurde vom Browser blockiert. Bitte Tabelle markieren und kopieren.'}};
+
+function fitR(pts){let su=0,si=0,sui=0;for(const p of pts){su+=p.U*p.U;si+=p.I*p.I;sui+=p.U*p.I}if(!sui)return null;return st.swap?sui/si:su/sui}
+const colOf=k=>PAL[st.order.indexOf(k)%PAL.length];
+
+function renderTable(){
+ const ks=st.order.slice();if(!ks.includes(key()))ks.push(key());
+ if(!ks.includes(st.sel))st.sel=key();
+ $('selSeries').innerHTML=ks.map(k=>`<option value="${k}">${label(k)}${st.series[k]?` (${st.series[k].pts.length})`:''}</option>`).join('');
+ $('selSeries').value=st.sel;
+ const s=st.series[st.sel];
+ $('btnUndo').hidden=!undo;
+ if(!s||!s.pts.length){$('tbl').innerHTML=`<tr><td class="empty">Noch keine Messwerte in dieser Reihe. Spannung einstellen und „Messwert übernehmen“ drücken.</td></tr>`;return}
+ $('tbl').innerHTML=`<thead><tr><th>Nr.</th><th>U in V</th><th>I in A</th>${st.showR?'<th>R in Ω</th>':''}<th></th></tr></thead><tbody>`+
+ s.pts.map((p,i)=>`<tr><td>${i+1}</td><td class="n">${f(p.U,p.ud??2)}</td><td class="n">${f(p.I,2)}</td>${st.showR?`<td class="n">${p.I>0?fg(p.U/p.I):'–'}</td>`:''}<td><button data-del="${i}" aria-label="Messwert ${i+1} löschen">×</button></td></tr>`).join('')+'</tbody>';
+}
+
+function nice(max){if(max<=0)return 1;const e=10**Math.floor(Math.log10(max)),n=max/e;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*e}
+const svg=$('chart');
+function drawChart(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const ml=56,mr=16,mt=14,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+ const all=st.order.flatMap(k=>st.series[k].pts);
+ const live=st.on&&!sim.broken?{U:rd.U,I:rd.I}:null;
+ const xs=p=>st.swap?p.I:p.U, ys=p=>st.swap?p.U:p.I;
+ let mx=Math.max(0,...all.map(xs),live?xs(live):0),my=Math.max(0,...all.map(ys),live?ys(live):0);
+ mx=nice(mx*1.05||(st.swap?1:10));my=nice(my*1.05||(st.swap?10:1));
+ const X=v=>ml+v/mx*pw,Y=v=>mt+ph-v/my*ph;
+ const nt=W<520?4:5;let o='';
+ for(let i=0;i<=nt;i++){const vx=mx*i/nt,vy=my*i/nt;
+  o+=`<line x1="${X(vx)}" y1="${mt}" x2="${X(vx)}" y2="${mt+ph}" stroke="var(--line)"/><text x="${X(vx)}" y="${mt+ph+18}" text-anchor="middle">${fg(vx)}</text>`;
+  o+=`<line x1="${ml}" y1="${Y(vy)}" x2="${ml+pw}" y2="${Y(vy)}" stroke="var(--line)"/><text x="${ml-8}" y="${Y(vy)+4}" text-anchor="end">${fg(vy)}</text>`}
+ o+=`<line x1="${ml}" y1="${mt+ph}" x2="${ml+pw}" y2="${mt+ph}" stroke="var(--ink)"/><line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt+ph}" stroke="var(--ink)"/>`;
+ o+=`<text x="${ml+pw}" y="${H-6}" text-anchor="end" style="fill:var(--ink)">${st.swap?'I in A':'U in V'}</text><text x="${ml+6}" y="${mt+12}" style="fill:var(--ink)">${st.swap?'U in V':'I in A'}</text>`;
+ for(const k of st.order){const c=colOf(k),p=st.series[k].pts.slice().sort((a,b)=>xs(a)-xs(b));
+  if(st.fit&&p.length){const R=fitR(p);if(R){const k2=st.swap?R:1/R;let x2=mx;if(k2*x2>my)x2=my/k2;o+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x2)}" y2="${Y(k2*x2)}" stroke="${c}" stroke-dasharray="6 5" stroke-width="1.5"/>`}}
+  if(st.line&&p.length>1)o+=`<polyline fill="none" stroke="${c}" stroke-width="2" points="${p.map(q=>X(xs(q))+','+Y(ys(q))).join(' ')}"/>`;
+  o+=p.map(q=>`<circle cx="${X(xs(q))}" cy="${Y(ys(q))}" r="4.5" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}
+ if(live)o+=`<circle cx="${X(xs(live))}" cy="${Y(ys(live))}" r="7" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3"/>`;
+ if(!all.length&&!live)o+=`<text x="${ml+pw/2}" y="${mt+ph/2}" text-anchor="middle">Noch keine Messwerte</text>`;
+ svg.innerHTML=o;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(svg);
+
+function legend(){
+ $('legend').innerHTML=st.order.length?st.order.map(k=>{const R=st.fit?fitR(st.series[k].pts):null;return `<span><i style="background:${colOf(k)}"></i>${label(k)}${R?` · R ≈ ${fg(R)} Ω`:''}</span>`}).join(''):'<span style="color:var(--mute)">Die gestrichelte Markierung zeigt den aktuellen Arbeitspunkt.</span>';
+ $('chartTitle').textContent=st.swap?'Kennlinien: U über I':'Kennlinien: I über U';
+}
+function teacher(){
+ const t=$('teach');t.hidden=!st.teach;if(!st.teach)return;
+ const A=Math.PI*(st.d/2)**2;
+ t.innerHTML=`<strong>Materialdaten bei 20 °C</strong> (Querschnitt A = ${f(A,4)} mm², l = ${String(st.L).replace('.',',')} m)<div class="scroll"><table><thead><tr><th>Material</th><th>ρ in Ω·mm²/m</th><th>R = ρ·l/A</th><th>α</th></tr></thead><tbody>`+
+ Object.values(MAT).map(m=>`<tr><td>${m.name}</td><td class="n">${f(m.rho,m.rho<.1?4:2)}</td><td class="n">${fg(m.rho*st.L/A)} Ω</td><td>${m.alpha}</td></tr>`).join('')+
+ `</tbody></table></div><p class="note">Modell: Draht frei in Luft, Wärmeabgabe durch Konvektion und Strahlung. Leitungs- und Amperemeterwiderstand zusammen ${f(RS,2)} Ω; das Voltmeter misst direkt am Draht.</p>`;
+}
+function renderAll(){ui();renderTable();legend();drawChart();save()}
+
+drawWire();renderAll();
+let last=performance.now(),acc=0;
+function loop(now){let dt=Math.min(.1,(now-last)/1000);last=now;
+ const n=Math.ceil(dt/.002);for(let i=0;i<n;i++)step(dt/n);
+ acc+=dt;if(acc>.3){acc=0;readMeters()}else glow();
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
