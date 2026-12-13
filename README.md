@@ -14,6 +14,8 @@ Interaktive Simulationen für den Physikunterricht.
 ## MPG
 ### Hydrostatik
 - [Auftrieb](MPG/Hydrostatik/auftrieb.html): Druckkräfte auf Ober- und Unterseite eines Quaders, Auftriebskraft F_A = ρ·g·V, Steigen/Schweben/Sinken
+### Wärmelehre
+- [3 Wärmeausdehnung](MPG/Waermelehre/3_waermeausdehnung.html): Teilchenmodell, Fügen mit Wärme (Kugel-Ring, Lager warm aufziehen, Bolzen kalt einsetzen), Längenausdehnung Δl = α·l₀·Δϑ, Toranlage, Flüssigkeiten im Steigrohr (ΔV = γ·V₀·Δϑ), Bimetall mit Bügeleisen-Thermostat, Rechentraining mit gestuften Hilfen
 
 ## Lizenz
 - Unterrichtsinhalte (Texte, Merksätze, Gestaltung): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)

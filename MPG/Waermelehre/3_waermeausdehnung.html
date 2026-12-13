@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 Wärmeausdehnung – Simulationen</title>
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1d1815,#f4eee9);--mut:light-dark(#625850,#b8aea6);--zone:light-dark(#fbf2ed,#221a16);--line:light-dark(#e8dbd2,#3d322b);--hot:light-dark(#c8341a,#ff6b40);--cold:light-dark(#1c5fd0,#77a6ff);--ok:light-dark(#1f7a43,#5cd08a);--band:#b82d17;--glass:light-dark(#5b6670,#9fb0bd);--card:light-dark(#ffffff,#1b1512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+h3{font-size:18px;font-weight:600;margin-top:1.2em}
+p{margin:.3em 0 .8em;max-width:68ch}
+header{background:var(--band);color:#fff;padding:22px max(4vw,16px) 0}
+header p{color:#ffe3d8;margin:0 0 14px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:600;font-size:15px;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible{outline:3px solid #ffd2c2;outline-offset:-3px}
+main{padding:clamp(20px,3vw,40px) max(4vw,16px) 48px;max-width:1300px;margin:0 auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--zone);border-radius:14px;padding:10px;margin:0}
+.stage svg{display:block;width:100%;height:auto}
+.lead{color:var(--mut)}
+label.f{display:block;margin:14px 0 4px;font-weight:600}
+label.f output{float:right;font-variant-numeric:tabular-nums;color:var(--hot)}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px;width:100%}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.calc{background:var(--zone);border-radius:12px;padding:12px 14px;margin:14px 0;font-variant-numeric:tabular-nums}
+.calc div{margin:2px 0}
+.big{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;font-size:clamp(26px,3.4vw,36px);font-weight:800;line-height:1.1}
+.hot{color:var(--hot)}.cold{color:var(--cold)}.okc{color:var(--ok)}
+.task{border-left:4px solid var(--cold);padding:8px 0 8px 14px;margin:18px 0}
+.task b{display:block;margin-bottom:2px}
+.task ol{margin:4px 0;padding-left:20px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:15px;color:#fff;background:var(--mut)}
+.badge.ok{background:var(--ok)}.badge.no{background:var(--hot)}
+.bars{margin:10px 0}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;margin:5px 0;font-size:15px}
+.bar i{display:block;height:18px;border-radius:4px;background:var(--hot)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:34px;border-top:1px solid var(--line);padding-top:16px}
+.pager a{color:var(--hot);font-weight:600;text-decoration:none;padding:10px 0}
+.note{font-size:14px;color:var(--mut)}
+.qa{background:var(--zone);border-radius:14px;padding:18px}
+.qa .q{font-size:18px}
+.hint{border-left:4px solid var(--hot);padding:6px 12px;margin:10px 0;background:var(--card);border-radius:0 8px 8px 0}
+svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;fill:var(--ink)}
+.sv-ink{fill:var(--ink)}.sv-mut{fill:var(--mut)}.sv-line{stroke:var(--mut)}.sv-glass{stroke:var(--glass);fill:none}
+.sv-bg{fill:var(--bg)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>3 Wärmeausdehnung</h1>
+  <p>Simulationsreihe zu „Thermisches Verhalten von festen und flüssigen Körpern“: vom Teilchenmodell bis zur Rechnung in der Werkstatt.</p>
+  <nav aria-label="Stationen">
+    <a href="#teilchen">Teilchenmodell</a>
+    <a href="#fuegen">Fügen mit Wärme</a>
+    <a href="#stab">Längenausdehnung</a>
+    <a href="#tor">Toranlage</a>
+    <a href="#fluessig">Flüssigkeiten</a>
+    <a href="#bimetall">Bimetall</a>
+    <a href="#ueben">Rechentraining</a>
+  </nav>
+</header>
+<main>
+
+<!-- Teilchenmodell -->
+<section class="st" id="s-teilchen">
+  <div class="grid">
+    <figure class="stage"><svg id="tSvg" viewBox="0 0 600 380" role="img" aria-label="Teilchen eines Festkörpers schwingen um ihre Plätze">
+      <rect id="tRef" fill="none" stroke-dasharray="6 6" class="sv-line" stroke-width="2" rx="10"/>
+      <rect id="tBody" fill="none" stroke-width="3" rx="12"/>
+      <g id="tP"></g>
+      <text x="16" y="368" class="sv-mut" font-size="14">gestrichelt: Größe bei 20 °C · Darstellung stark übertrieben</text>
+    </svg></figure>
+    <div>
+      <h2>Warum dehnen sich Körper aus?</h2>
+      <p class="lead">Ein fester Körper besteht aus Teilchen, die um feste Plätze schwingen. Je höher die Temperatur, desto heftiger schwingen sie und desto mehr Platz braucht jedes Teilchen.</p>
+      <label class="f" for="tT">Temperatur ϑ <output id="tTo"></output></label>
+      <input type="range" id="tT" min="-50" max="300" value="20" step="1">
+      <div class="row"><button data-t="-50">Kühltruhe −50 °C</button><button data-t="20">Raum 20 °C</button><button data-t="300">Brenner 300 °C</button></div>
+      <div class="calc">
+        <div>Schwingung der Teilchen: <b id="tMov"></b></div>
+        <div>Teilchenabstand gegenüber 20 °C: <b id="tGap"></b></div>
+      </div>
+      <div class="task"><b>Beobachtungsauftrag</b>
+        <ol><li>Beschreiben Sie, wie sich die Bewegung der Teilchen beim Erwärmen ändert.</li>
+        <li>Erklären Sie mit dem Teilchenmodell, warum der Körper beim Abkühlen kleiner wird.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><span></span><a href="#fuegen">Weiter: Fügen mit Wärme →</a></div>
+</section>
+
+<!-- Fügen -->
+<section class="st" id="s-fuegen" hidden>
+  <div class="grid">
+    <figure class="stage"><svg id="fSvg" viewBox="0 0 600 440" role="img" aria-label="Innenteil wird in eine Bohrung abgesenkt">
+      <line id="fChain" x1="300" y1="0" x2="300" y2="60" class="sv-line" stroke-width="3"/>
+      <g id="fInner"></g>
+      <g id="fOuter"></g>
+      <text id="fLi" x="20" y="30" font-size="15" font-weight="600"></text>
+      <text id="fLo" x="110" y="240" font-size="15" font-weight="600"></text>
+    </svg></figure>
+    <div>
+      <h2>Fügen mit Wärme</h2>
+      <p class="lead">Passt das Innenteil durch die Bohrung? Das entscheiden die Temperaturen beider Teile. In der Werkstatt nutzt man das gezielt für feste Verbindungen ohne Schrauben.</p>
+      <div class="row" id="fSc"></div>
+      <label class="f" for="fTi"><span id="fNi"></span> <output id="fTio"></output></label>
+      <input type="range" id="fTi" min="-200" max="400" value="20">
+      <label class="f" for="fTo"><span id="fNo"></span> <output id="fToo"></output></label>
+      <input type="range" id="fTo" min="-50" max="300" value="20">
+      <div class="row"><button class="pri" id="fGo">Fügen versuchen</button><button id="fRe">Zurücksetzen</button></div>
+      <div class="calc">
+        <div id="fDi"></div><div id="fDo"></div>
+        <div>Spiel (+) bzw. Übermaß (−): <b id="fSp"></b></div>
+        <div style="margin-top:6px"><span class="badge" id="fSt"></span></div>
+      </div>
+      <p class="note" id="fHint"></p>
+      <div class="task"><b>Arbeitsauftrag</b>
+        <ol><li>Ermitteln Sie mit der Simulation, ab welcher Temperatur das Innenteil gerade hindurchpasst.</li>
+        <li>Bestätigen Sie den Wert mit Δl = α · l₀ · Δϑ (hier ist l₀ der Durchmesser).</li>
+        <li>Erläutern Sie, was nach dem Temperaturausgleich mit der Verbindung passiert.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><a href="#teilchen">← Teilchenmodell</a><a href="#stab">Weiter: Längenausdehnung →</a></div>
+</section>
+
+<!-- Längenausdehnung -->
+<section class="st" id="s-stab" hidden>
+  <div class="grid">
+    <div>
+      <figure class="stage"><svg id="sSvg" viewBox="0 0 600 250" role="img" aria-label="Stab, der sich beim Erwärmen verlängert">
+        <rect x="18" y="60" width="34" height="110" class="sv-mut" opacity=".5"/>
+        <g class="sv-line" stroke-width="2">
+          <line x1="18" y1="70" x2="52" y2="62"/><line x1="18" y1="90" x2="52" y2="82"/><line x1="18" y1="110" x2="52" y2="102"/><line x1="18" y1="130" x2="52" y2="122"/><line x1="18" y1="150" x2="52" y2="142"/>
+        </g>
+        <rect id="sRod" x="52" y="100" height="34" rx="3"/>
+        <line x1="472" y1="70" x2="472" y2="200" stroke-dasharray="5 5" class="sv-line" stroke-width="2"/>
+        <line x1="52" y1="170" x2="472" y2="170" class="sv-line" stroke-width="1.5"/>
+        <text x="262" y="192" text-anchor="middle" font-size="15">l₀</text>
+        <line id="sDl" y1="82" y2="82" stroke-width="4"/>
+        <text id="sDlT" y="72" font-size="15" font-weight="700"></text>
+        <text x="20" y="236" class="sv-mut" font-size="13">Längenänderung übertrieben dargestellt</text>
+      </svg></figure>
+      <h3>Alle Werkstoffe im Vergleich (gleiches l₀ und Δϑ)</h3>
+      <div class="bars" id="sBars"></div>
+    </div>
+    <div>
+      <h2>Längenausdehnung fester Körper</h2>
+      <p class="lead">Wählen Sie ein Bauteil aus der Werkstatt oder stellen Sie selbst Werkstoff, Ausgangslänge und Temperaturen ein.</p>
+      <div class="row" id="sPre"></div>
+      <label class="f" for="sM">Werkstoff</label>
+      <select id="sM"></select>
+      <label class="f" for="sL">Ausgangslänge l₀ in mm</label>
+      <input type="number" id="sL" value="6000" min="1" step="any">
+      <label class="f" for="sA">Ausgangstemperatur ϑ₁ <output id="sAo"></output></label>
+      <input type="range" id="sA" min="-30" max="100" value="20">
+      <label class="f" for="sB">Endtemperatur ϑ₂ <output id="sBo"></output></label>
+      <input type="range" id="sB" min="-30" max="200" value="38">
+      <div class="calc" id="sCalc"></div>
+      <div class="task"><b>Arbeitsauftrag</b>
+        <ol><li>Vergleichen Sie die Längenänderung von Stahl und Aluminium bei gleichen Bedingungen.</li>
+        <li>Begründen Sie, warum eine Getriebewelle ein Festlager und ein Loslager braucht.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><a href="#fuegen">← Fügen mit Wärme</a><a href="#tor">Weiter: Toranlage →</a></div>
+</section>
+
+<!-- Toranlage -->
+<section class="st" id="s-tor" hidden>
+  <div class="grid">
+    <figure class="stage"><svg id="gSvg" viewBox="0 0 600 330" role="img" aria-label="Zweiflügeliges Stahltor mit Spalt in der Mitte">
+      <rect x="0" y="262" width="600" height="68" class="sv-mut" opacity=".25"/>
+      <rect x="14" y="40" width="22" height="226" class="sv-ink" opacity=".75"/>
+      <rect x="564" y="40" width="22" height="226" class="sv-ink" opacity=".75"/>
+      <g id="gW"></g>
+      <g id="gGap"></g>
+      <text x="300" y="300" text-anchor="middle" font-size="14" class="sv-mut">je Flügel 2000 mm bei 20 °C · Spalt übertrieben dargestellt</text>
+    </svg></figure>
+    <div>
+      <h2>Toranlage aus Stahl</h2>
+      <p class="lead">Zwei Torflügel aus unlegiertem Stahl (α = 12 · 10⁻⁶ 1/K) hängen an festen Pfosten. Bei 20 °C beträgt der Spalt in der Mitte a = 5 mm. Das Schloss funktioniert nur bei 3 mm ≤ a ≤ 7 mm.</p>
+      <label class="f" for="gT">Außentemperatur ϑ <output id="gTo"></output></label>
+      <input type="range" id="gT" min="-40" max="80" value="20">
+      <div class="calc">
+        <div>Längenänderung je Flügel: <b id="gDl"></b></div>
+        <div>Spalt a: <span class="big" id="gA"></span></div>
+        <div style="margin-top:6px"><span class="badge" id="gSt"></span></div>
+      </div>
+      <h3>Temperaturbereich, in dem das Tor schließt</h3>
+      <svg id="gScale" viewBox="0 0 400 70" width="100%" role="img" aria-label="Temperaturskala"></svg>
+      <div class="row"><button id="gShow" aria-pressed="false">Bereich anzeigen</button></div>
+      <div class="task"><b>Arbeitsauftrag</b>
+        <ol><li>Ermitteln Sie mit dem Regler die tiefste und höchste Temperatur, bei der das Tor noch schließt.</li>
+        <li>Berechnen Sie beide Grenztemperaturen und vergleichen Sie mit der Simulation.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><a href="#stab">← Längenausdehnung</a><a href="#fluessig">Weiter: Flüssigkeiten →</a></div>
+</section>
+
+<!-- Flüssigkeiten -->
+<section class="st" id="s-fluessig" hidden>
+  <div class="grid">
+    <figure class="stage"><svg id="lSvg" viewBox="0 0 600 440" role="img" aria-label="Drei Glaskolben mit Steigrohren im Wasserbad">
+      <g id="lScale"></g>
+      <rect id="lBath" x="40" y="258" width="520" height="166" rx="6" opacity=".55"/>
+      <g id="lFl"></g>
+      <text x="300" y="436" text-anchor="middle" font-size="13" class="sv-mut">je 10 ml Flüssigkeit · Steigrohr 2 mm Innendurchmesser · Skala in mm</text>
+    </svg></figure>
+    <div>
+      <h2>Flüssigkeiten dehnen sich stärker aus</h2>
+      <p class="lead">Drei gleiche Kolben stehen im Wasserbad. Bei 20 °C stehen alle Flüssigkeiten gleich hoch. Welche steigt beim Erwärmen am höchsten?</p>
+      <div class="two" id="lSel"></div>
+      <label class="f" for="lT">Temperatur Wasserbad <output id="lTo"></output></label>
+      <input type="range" id="lT" min="10" max="50" value="20" step="0.5">
+      <div class="row"><button class="pri" id="lPlay">Erwärmen</button><button id="lRes">Auf 20 °C</button></div>
+      <div class="calc" id="lOut"></div>
+      <h3>Volumenänderung berechnen: ΔV = γ · V₀ · Δϑ</h3>
+      <div class="row" id="lPre"></div>
+      <div class="two">
+        <div><label class="f" for="lV">V₀ in Liter</label><input type="number" id="lV" value="10" min="0" step="any"></div>
+        <div><label class="f" for="lD">Δϑ in K</label><input type="number" id="lD" value="10" step="any"></div>
+      </div>
+      <div class="bars" id="lBars"></div>
+      <div class="task"><b>Arbeitsauftrag</b>
+        <ol><li>Ordnen Sie die Flüssigkeiten nach ihrer Ausdehnung.</li>
+        <li>Erklären Sie, warum der Kühlkreislauf eines Autos und eine Heizungsanlage einen Ausgleichsbehälter brauchen.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><a href="#tor">← Toranlage</a><a href="#bimetall">Weiter: Bimetall →</a></div>
+</section>
+
+<!-- Bimetall -->
+<section class="st" id="s-bimetall" hidden>
+  <div class="grid">
+    <div>
+      <figure class="stage"><svg id="bSvg" viewBox="0 0 600 360" role="img" aria-label="Bimetallstreifen aus Eisen und Messing, einseitig eingespannt">
+        <g id="bHeat"></g>
+        <rect x="30" y="150" width="44" height="60" rx="3" class="sv-ink" opacity=".7"/>
+        <g id="bStrip"></g>
+        <g id="bCt"></g>
+        <text id="bL1" x="84" font-size="14" font-weight="600"></text>
+        <text id="bL2" x="84" font-size="14" font-weight="600"></text>
+      </svg></figure>
+      <figure class="stage" id="bPlotW" style="margin-top:12px" hidden><svg id="bPlot" viewBox="0 0 600 160" role="img" aria-label="Temperaturverlauf des Bügeleisens"></svg></figure>
+    </div>
+    <div>
+      <h2>Bimetall</h2>
+      <p class="lead">Zwei Metalle mit verschiedenem α sind fest verbunden: Eisen (α = 12 · 10⁻⁶ 1/K) und Messing (α = 18 · 10⁻⁶ 1/K). Beim Erwärmen wird Messing länger als Eisen, der Streifen muss sich krümmen.</p>
+      <div class="row"><button id="bM1" aria-pressed="true">Freier Streifen</button><button id="bM2" aria-pressed="false">Bügeleisen-Thermostat</button></div>
+      <div id="bFree">
+        <label class="f" for="bT">Temperatur ϑ <output id="bTo"></output></label>
+        <input type="range" id="bT" min="-40" max="300" value="20">
+        <div class="row"><button id="bSw">Schichten tauschen</button><button id="bEx" aria-pressed="false">Krümmung 3-fach überhöht</button></div>
+        <div class="calc"><div>Auslenkung der Spitze (Streifen 100 mm lang, 1 mm dick): <b id="bY"></b></div><div id="bDir"></div></div>
+      </div>
+      <div id="bIron" hidden>
+        <p>Der Kontakt ist fest eingebaut. Bei kalter Sohle liegt der Streifen auf dem Kontakt, die Heizung ist an. Wird es heiß, biegt sich der Streifen vom Kontakt weg, der Stromkreis öffnet. Die Stellschraube drückt den Streifen unterschiedlich stark auf den Kontakt und legt so fest, bei welcher Temperatur er abhebt.</p>
+        <label class="f" for="bS">Stellschraube: Solltemperatur <output id="bSo"></output></label>
+        <input type="range" id="bS" min="80" max="230" value="150">
+        <div class="row" id="bPre"></div>
+        <div class="row"><button class="pri" id="bRun">Start</button><button id="bRst">Abkühlen lassen</button></div>
+        <div class="calc"><div>Sohle: <span class="big" id="bTi"></span></div><div>Heizung: <span class="badge" id="bH"></span></div></div>
+      </div>
+      <div class="task"><b>Arbeitsauftrag</b>
+        <ol><li>Begründen Sie, zu welcher Seite sich der Streifen beim Erwärmen und beim Abkühlen krümmt.</li>
+        <li>Beschreiben Sie, wie ein Bimetallschalter die Temperatur eines Bügeleisens regelt.</li></ol>
+      </div>
+    </div>
+  </div>
+  <div class="pager"><a href="#fluessig">← Flüssigkeiten</a><a href="#ueben">Weiter: Rechentraining →</a></div>
+</section>
+
+<!-- Rechentraining -->
+<section class="st" id="s-ueben" hidden>
+  <div class="grid">
+    <div class="qa">
+      <div class="row" style="justify-content:space-between;margin-top:0"><span class="badge" id="qAfb"></span><span id="qScore" class="note"></span></div>
+      <h2 id="qTitle"></h2>
+      <p class="q" id="qText"></p>
+      <form id="qForm" class="row" style="align-items:center">
+        <input type="text" id="qIn" inputmode="decimal" autocomplete="off" style="flex:1 1 9em;width:auto" aria-label="Ihr Ergebnis">
+        <b id="qUnit"></b>
+        <button class="pri" type="submit">Prüfen</button>
+      </form>
+      <div id="qFb" aria-live="polite"></div>
+      <div class="row"><button id="qH1">Hilfe 1: Ansatz</button><button id="qH2">Hilfe 2: Werte einsetzen</button><button id="qH3">Lösung</button></div>
+      <div id="qHints"></div>
+      <div class="row"><button class="pri" id="qNew">Neue Aufgabe</button></div>
+    </div>
+    <div>
+      <h2>Rechentraining</h2>
+      <p class="lead">Aufgaben aus der Werkstatt mit immer neuen Zahlen. Versuchen Sie es erst allein, die Hilfen schalten Sie nur bei Bedarf und der Reihe nach frei.</p>
+      <h3>Formeln</h3>
+      <div class="calc">
+        <div>Längenänderung: Δl = α · l₀ · Δϑ</div>
+        <div>Neue Länge: l = l₀ + Δl</div>
+        <div>Volumenänderung: ΔV = γ · V₀ · Δϑ</div>
+        <div>Temperatur: T in K = ϑ in °C + 273</div>
+      </div>
+      <h3>Werte</h3>
+      <div class="calc" id="qTab"></div>
+      <p class="note">Komma oder Punkt sind beide erlaubt. Gewertet wird mit 2 % Toleranz.</p>
+    </div>
+  </div>
+  <div class="pager"><a href="#bimetall">← Bimetall</a><span></span></div>
+</section>
+<p class="note" style="margin-top:24px"><a href="../../index.html" style="color:var(--mut)">← alle Simulationen</a> · Inhalte: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" style="color:var(--mut)">CC BY 4.0</a>, Code: MIT – <a href="https://github.com/broeselge/physik-simulationen/blob/main/LICENSE" style="color:var(--mut)">Lizenzhinweise</a></p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const nf=(x,d=2)=>(Math.abs(x)<1e-12?0:x).toLocaleString('de-DE',{maximumFractionDigits:d});
+const nfx=(x,d)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=x=>(x>0?'+':x<0?'−':'')+nf(Math.abs(x),3);
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,f)=>{const A=hex(a),B=hex(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*f)).join(',')+')'};
+const tcol=(T,base)=>T<=20?mix('#2a63d4',base,clamp((T+60)/80,0,1)):mix(base,'#f04a14',clamp((T-20)/280,0,1));
+const el=(tag,at,parent)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e};
+const pow=a=>nf(a*1e6,1)+' · 10⁻⁶ 1/K';
+const degC=T=>nf(T,1)+' °C';
+
+/* ---------- Routing ---------- */
+const views=['teilchen','fuegen','stab','tor','fluessig','bimetall','ueben'];
+let cur='teilchen';
+function route(){const h=location.hash.slice(1);cur=views.includes(h)?h:'teilchen';
+  document.querySelectorAll('section.st').forEach(s=>s.hidden=s.id!=='s-'+cur);
+  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+cur?'page':'false'));
+  window.scrollTo(0,0);}
+addEventListener('hashchange',route);
+
+/* ---------- Teilchenmodell ---------- */
+const tP=[];const COLS=10,ROWS=6;
+for(let i=0;i<COLS*ROWS;i++){tP.push({c:el('circle',{r:10},$('tP')),a:Math.random()*6.3,b:Math.random()*6.3,fa:9+Math.random()*7,fb:9+Math.random()*7})}
+function tUpd(){const T=+$('tT').value;$('tTo').textContent=degC(T);
+  $('tMov').textContent=T<0?'schwach':T<100?'mittel':T<200?'stark':'sehr stark';
+  $('tGap').textContent=(T>=20?'+':'−')+nf(Math.abs(0.08*(T-20)),1)+' % (Modell)';
+  const ref=40;const w=(COLS-1)*ref+44,h=(ROWS-1)*ref+44;
+  const R=$('tRef');R.setAttribute('x',300-w/2);R.setAttribute('y',180-h/2);R.setAttribute('width',w);R.setAttribute('height',h);}
+function tDraw(dt){const T=+$('tT').value;const s=40*(1+0.0008*(T-20));const A=2.5+9*clamp((T+60)/360,0,1);const sp=0.5+1.2*(T+273)/573;
+  const x0=300-(COLS-1)*s/2,y0=180-(ROWS-1)*s/2;const col=tcol(T,'#7b858e');
+  tP.forEach((p,i)=>{p.a+=p.fa*sp*dt;p.b+=p.fb*sp*dt;
+    p.c.setAttribute('cx',(x0+(i%COLS)*s+A*Math.sin(p.a)).toFixed(1));p.c.setAttribute('cy',(y0+Math.floor(i/COLS)*s+A*Math.sin(p.b)).toFixed(1));p.c.setAttribute('fill',col)});
+  const B=$('tBody'),w=(COLS-1)*s+44,h=(ROWS-1)*s+44;B.setAttribute('x',300-w/2);B.setAttribute('y',180-h/2);B.setAttribute('width',w);B.setAttribute('height',h);B.setAttribute('stroke',col);}
+$('tT').addEventListener('input',tUpd);
+document.querySelectorAll('#s-teilchen [data-t]').forEach(b=>b.addEventListener('click',()=>{$('tT').value=b.dataset.t;tUpd()}));
+
+/* ---------- Fügen ---------- */
+const FS=[
+ {k:'Kugel-Ring-Versuch',shape:'ball',ni:'Kugel aus Messing',no:'Ring aus Stahl',di:25.000,ai:18e-6,dn:25,do:25.050,ao:12e-6,ci:'#c9a227',co:'#6e7880',
+  hint:'Lehrerversuch: Bei Raumtemperatur fällt die Kugel durch den Ring. Erhitzen Sie die Kugel. Was passiert, wenn Sie danach auch den Ring erhitzen?'},
+ {k:'Kugellager warm aufziehen',shape:'shaft',ni:'Wellenzapfen aus Stahl',no:'Lager-Innenring',di:100.050,ai:12e-6,dn:100,do:100.000,ao:16e-6,ci:'#7d8790',co:'#c4c9cf',
+  hint:'Der Innenring (Ø 100,000 mm, α = 16 · 10⁻⁶ 1/K) ist kleiner als der Zapfen (Ø 100,050 mm). Man erwärmt das Lager im Ölbad oder mit dem Induktionsgerät, dann rutscht es auf. Kühlt es ab, sitzt es fest.'},
+ {k:'Bolzen kalt einsetzen',shape:'shaft',ni:'Kolbenbolzen aus Stahl',no:'Bohrung im Kolben',di:18.000,ai:12e-6,dn:18,do:17.990,ao:12e-6,ci:'#7d8790',co:'#b9c2ca',
+  hint:'Der Bolzen (Ø 18,000 mm) ist 10 µm größer als die Bohrung. Man kühlt ihn, z. B. mit Trockeneis (−78 °C) oder flüssigem Stickstoff (−196 °C), und setzt ihn ein. Erwärmt er sich wieder, entsteht eine Pressverbindung.'}];
+let fi=0,fY=0,fTarget=0,fJoined=false,fAnim=false;
+FS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.k;b.setAttribute('aria-pressed',i===0);b.addEventListener('click',()=>{fi=i;$('fSc').querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));$('fTi').value=20;$('fTo').value=20;fReset()});$('fSc').appendChild(b)});
+const fD=()=>{const s=FS[fi],Ti=+$('fTi').value,To=+$('fTo').value;return{s,Ti,To,di:s.di*(1+s.ai*(Ti-20)),dd:s.do*(1+s.ao*(To-20))}};
+const PX=400,RING=250;
+function fReset(){fJoined=false;fAnim=false;fY=0;fUpd()}
+function fUpd(){const {s,Ti,To,di,dd}=fD();
+  $('fTio').textContent=degC(Ti);$('fToo').textContent=degC(To);$('fNi').textContent='Temperatur '+s.ni;$('fNo').textContent='Temperatur '+s.no;
+  $('fDi').innerHTML='Ø '+s.ni+': <b>'+nfx(di,3)+' mm</b>';$('fDo').innerHTML='Ø '+s.no+': <b>'+nfx(dd,3)+' mm</b>';
+  const sp=(dd-di)*1000;$('fSp').textContent=(sp>=0?'+':'−')+nf(Math.abs(sp),1)+' µm';
+  const fits=di<=dd;const st=$('fSt');
+  if(fJoined){st.textContent=fits?'gefügt, noch mit Spiel':'gefügt: Pressverbindung sitzt fest';st.className='badge '+(fits?'':'ok')}
+  else{st.textContent=fits?'passt hindurch':'passt nicht';st.className='badge '+(fits?'ok':'no')}
+  $('fHint').textContent=s.hint;$('fLi').textContent=s.ni;$('fLo').textContent=s.no+' (Schnitt)';
+  $('fGo').disabled=fJoined;
+  fDraw();}
+function fDraw(){const {s,Ti,To,di,dd}=fD();const dpx=120+(di-s.dn)*PX,hpx=120+(dd-s.dn)*PX;
+  const O=$('fOuter');O.innerHTML='';const co=tcol(To,s.co),ci=tcol(Ti,s.ci);
+  el('rect',{x:110,y:RING,width:300-hpx/2-110,height:44,fill:co,stroke:'#333','stroke-width':1},O);
+  el('rect',{x:300+hpx/2,y:RING,width:490-300-hpx/2,height:44,fill:co,stroke:'#333','stroke-width':1},O);
+  for(let x=118;x<490;x+=14){if(x>300-hpx/2-8&&x<300+hpx/2)continue;el('line',{x1:x,y1:RING+44,x2:x+10,y2:RING,stroke:'#000','stroke-opacity':.25},O)}
+  const I=$('fInner');I.innerHTML='';
+  let cy;
+  if(s.shape==='ball'){const r=dpx/2;const rest=fits()?370:RING-Math.sqrt(Math.max(0,r*r-(hpx/2)**2));fTarget=rest;cy=90+fY*(rest-90);
+    el('circle',{cx:300,cy,r,fill:ci,stroke:'#333'},I);el('circle',{cx:300-r*.35,cy:cy-r*.35,r:r*.18,fill:'#fff',opacity:.45},I);$('fChain').setAttribute('y2',cy-r)}
+  else{const h=170;const rest=fits()?RING+80:RING;fTarget=rest;const bot=110+fY*(rest-110);
+    el('rect',{x:300-dpx/2,y:bot-h,width:dpx,height:h,fill:ci,stroke:'#333'},I);el('rect',{x:300-dpx/2+dpx*.15,y:bot-h,width:dpx*.12,height:h,fill:'#fff',opacity:.3},I);
+    el('rect',{x:300-dpx/2,y:bot-8,width:dpx,height:8,fill:'#000',opacity:.15},I);$('fChain').setAttribute('y2',bot-h)}
+}
+const fits=()=>{const {di,dd}=fD();return di<=dd};
+function fTick(dt){if(!fAnim)return;fY=Math.min(1,fY+dt*(RM?10:1.2));if(fY>=1){fAnim=false;fJoined=fits()&&FS[fi].shape==='shaft';if(FS[fi].shape==='ball')fJoined=false;fUpd()}else fDraw()}
+$('fGo').addEventListener('click',()=>{fY=0;fAnim=true;fJoined=false});
+$('fRe').addEventListener('click',()=>{$('fTi').value=20;$('fTo').value=20;fReset()});
+['fTi','fTo'].forEach(id=>$(id).addEventListener('input',()=>{if(!fJoined&&!fAnim)fY=0;fUpd()}));
+
+/* ---------- Längenausdehnung ---------- */
+const MAT=[{n:'Aluminium',a:23e-6,c:'#b9c2ca'},{n:'Stahl',a:13e-6,c:'#6e7880'},{n:'Stahl, unlegiert',a:12e-6,c:'#7d8790'},{n:'Messing',a:18e-6,c:'#c9a227'},{n:'Kunststoff',a:100e-6,c:'#e9e3d3'},{n:'Beton',a:10e-6,c:'#a7a39b'}];
+MAT.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.n+' (α = '+pow(m.a)+')';$('sM').appendChild(o)});
+const SP=[{k:'Schiene Sommer',m:2,l:6000,a:20,b:38},{k:'Schiene Winter',m:2,l:6000,a:20,b:-15},{k:'Getriebewelle +45 K',m:2,l:420,a:20,b:65},{k:'Stahlbrücke',m:1,l:100000,a:-20,b:40},{k:'Alu-Profil',m:0,l:3000,a:20,b:80},{k:'Kunststoffrohr',m:4,l:5000,a:10,b:60}];
+SP.forEach(p=>{const b=document.createElement('button');b.textContent=p.k;b.addEventListener('click',()=>{$('sM').value=p.m;$('sL').value=p.l;$('sA').value=p.a;$('sB').value=p.b;sUpd()});$('sPre').appendChild(b)});
+$('sM').value=2;
+function sUpd(){const m=MAT[+$('sM').value],l=Math.max(0,+$('sL').value||0),A=+$('sA').value,B=+$('sB').value,d=B-A,dl=m.a*l*d;
+  $('sAo').textContent=degC(A);$('sBo').textContent=degC(B);
+  const raw=420*m.a*d*60,dx=clamp(raw,-80,80);const r=$('sRod');r.setAttribute('width',420+dx);r.setAttribute('fill',tcol(B,m.c));r.setAttribute('stroke','#333');
+  const L=$('sDl');L.setAttribute('x1',472);L.setAttribute('x2',472+dx);L.setAttribute('stroke',d>=0?'var(--hot)':'var(--cold)');
+  const t=$('sDlT');t.setAttribute('x',dx>=0?478:380);t.textContent='Δl = '+sg(dl)+' mm'+(raw!==dx?' *':'');t.style.fill=d>=0?'var(--hot)':'var(--cold)';
+  $('sCalc').innerHTML='<div>Δϑ = ϑ₂ − ϑ₁ = '+nf(B,1)+' °C − ('+nf(A,1)+' °C) = <b>'+nf(d,1)+' K</b></div>'+
+   '<div>Δl = α · l₀ · Δϑ</div><div>Δl = '+pow(m.a)+' · '+nf(l,3)+' mm · '+nf(d,1)+' K</div>'+
+   '<div>Δl = <span class="big '+(d>=0?'hot':'cold')+'">'+sg(dl)+' mm</span></div>'+
+   '<div>l = l₀ + Δl = <b>'+nf(l+dl,3)+' mm</b> ('+(d>0?'Verlängerung':d<0?'Verkürzung':'keine Änderung')+')</div>'+(raw!==dx?'<div class="note">* Stab in der Zeichnung gekappt, Rechnung stimmt.</div>':'');
+  const vals=MAT.map(x=>x.a*l*d),mx=Math.max(...vals.map(Math.abs))||1;
+  $('sBars').innerHTML=MAT.map((x,i)=>'<div class="bar"><span>'+x.n+'</span><span><i style="width:'+(Math.abs(vals[i])/mx*100).toFixed(1)+'%;background:'+(i===+$('sM').value?(d>=0?'var(--hot)':'var(--cold)'):'var(--mut)')+'"></i></span><span>'+sg(vals[i])+' mm</span></div>').join('');}
+['sM','sL','sA','sB'].forEach(id=>$(id).addEventListener('input',sUpd));
+
+/* ---------- Toranlage ---------- */
+const GA=12e-6,GL=2000;let gShow=false;
+const gTmin=20-2/(2*GA*GL),gTmax=20+2/(2*GA*GL);
+function gUpd(){const T=+$('gT').value,dl=GA*GL*(T-20),a=5-2*dl;
+  $('gTo').textContent=degC(T);$('gDl').textContent=sg(dl)+' mm';$('gA').textContent=nfx(a,2)+' mm';
+  const ok=a>=3&&a<=7;const st=$('gSt');st.textContent=ok?'Tor lässt sich schließen':a<3?'Flügel klemmen, Tor geht nicht zu':'Spalt zu groß, Schloss greift nicht';st.className='badge '+(ok?'ok':'no');
+  const gpx=Math.max(2,a*7);const w=(528-gpx)/2;const W=$('gW');W.innerHTML='';const col=tcol(T,'#59636c');
+  [[36,w],[36+w+gpx,w]].forEach(([x,ww])=>{el('rect',{x,y:70,width:ww,height:170,fill:'none',stroke:col,'stroke-width':9},W);
+    const n=6,step=(ww-9)/n;let d='';for(let i=0;i<n;i++){const x1=x+4.5+i*step;d+='M'+x1+' 75 L'+(x1+step/2)+' 235 L'+(x1+step)+' 75 ';}
+    el('path',{d,fill:'none',stroke:col,'stroke-width':3},W);});
+  const G=$('gGap');G.innerHTML='';const cx=300;el('line',{x1:cx-gpx/2,y1:52,x2:cx+gpx/2,y2:52,stroke:ok?'var(--ok)':'var(--hot)','stroke-width':3},G);
+  el('text',{x:cx,y:44,'text-anchor':'middle','font-size':15,'font-weight':700},G).textContent='a';
+  gScale(T);}
+function gScale(T){const S=$('gScale');S.innerHTML='';const x=t=>20+(t+40)/120*360;
+  el('line',{x1:20,y1:30,x2:380,y2:30,stroke:'var(--mut)','stroke-width':6,'stroke-linecap':'round'},S);
+  if(gShow){el('line',{x1:x(gTmin),y1:30,x2:x(gTmax),y2:30,stroke:'var(--ok)','stroke-width':10},S);
+    [[gTmin],[gTmax]].forEach(([t])=>{el('text',{x:x(t),y:62,'text-anchor':'middle','font-size':13,'font-weight':700},S).textContent=nf(t,1)+' °C'})}
+  [-40,-20,0,20,40,60,80].forEach(t=>{el('text',{x:x(t),y:14,'text-anchor':'middle','font-size':12,class:'sv-mut'},S).textContent=t+' °C'});
+  el('circle',{cx:x(T),cy:30,r:9,fill:tcol(T,'#59636c'),stroke:'var(--bg)','stroke-width':2},S);}
+$('gT').addEventListener('input',gUpd);
+$('gShow').addEventListener('click',()=>{gShow=!gShow;$('gShow').setAttribute('aria-pressed',gShow);$('gShow').textContent=gShow?'Bereich ausblenden':'Bereich anzeigen';gUpd()});
+
+/* ---------- Flüssigkeiten ---------- */
+const LIQ=[{n:'Alkohol',g:0.0011,c:'#2f72dc'},{n:'Benzin',g:0.0011,c:'#e7b416'},{n:'Heizöl',g:0.00096,c:'#d9696a'},{n:'Glycerin',g:0.0005,c:'#9a7fd6'},{n:'Quecksilber',g:0.00018,c:'#9aa1a8'},{n:'Wasser',g:0.00018,c:'#7cc2ec'}];
+const lSel=[2,5,0];const XS=[150,300,450];const AREA=Math.PI;const V0=10000;
+lSel.forEach((v,i)=>{const s=document.createElement('select');s.id='lS'+i;s.setAttribute('aria-label','Flüssigkeit Kolben '+(i+1));LIQ.forEach((l,j)=>{const o=document.createElement('option');o.value=j;o.textContent=l.n;s.appendChild(o)});s.value=v;s.addEventListener('input',()=>{lSel[i]=+s.value;lUpd()});if(i<2)$('lSel').appendChild(s);else{const w=document.createElement('div');w.style.gridColumn='1 / -1';w.appendChild(s);$('lSel').appendChild(w)}});
+{const S=$('lScale');for(let mm=-60;mm<=170;mm+=10){const y=200-mm;el('line',{x1:XS[0]-36,y1:y,x2:XS[0]-(mm%50===0?24:30),y2:y,stroke:'var(--mut)','stroke-width':1},S);if(mm%50===0)el('text',{x:XS[0]-40,y:y+4,'text-anchor':'end','font-size':12,class:'sv-mut'},S).textContent=mm}}
+let lPlay=false;
+function lUpd(){const T=+$('lT').value,d=T-20;$('lTo').textContent=degC(T);
+  $('lBath').setAttribute('fill',tcol(T,'#8fc3e8'));
+  const G=$('lFl');G.innerHTML='';
+  const rows=lSel.map((li,i)=>{const L=LIQ[li],x=XS[i],dV=L.g*V0*d,h=dV/AREA,y=200-h;
+    el('rect',{x:x-4,y:24,width:8,height:262,rx:3,class:'sv-glass','stroke-width':2},G);
+    el('rect',{x:x-3,y:Math.min(y,286),width:6,height:Math.max(0,286-y),fill:L.c},G);
+    el('circle',{cx:x,cy:340,r:52,fill:L.c,opacity:.9},G);el('circle',{cx:x,cy:340,r:52,class:'sv-glass','stroke-width':3},G);
+    el('rect',{x:x-9,y:280,width:18,height:12,fill:L.c},G);
+    el('line',{x1:x-14,y1:200,x2:x+14,y2:200,stroke:'var(--mut)','stroke-dasharray':'3 3'},G);
+    el('text',{x,y:16,'text-anchor':'middle','font-size':14,'font-weight':700},G).textContent=L.n;
+    return '<div>'+L.n+': ΔV = '+sg(dV/1000)+' ml, Steighöhe <b>'+sg(h)+' mm</b></div>'});
+  $('lOut').innerHTML=rows.join('');}
+function lTick(dt){if(!lPlay)return;const s=$('lT');const v=Math.min(50,+s.value+dt*4);s.value=v;if(v>=50){lPlay=false;$('lPlay').textContent='Erwärmen'}lUpd()}
+$('lT').addEventListener('input',lUpd);
+$('lPlay').addEventListener('click',()=>{lPlay=!lPlay;$('lPlay').textContent=lPlay?'Pause':'Erwärmen';if(RM&&lPlay){$('lT').value=50;lPlay=false;$('lPlay').textContent='Erwärmen';lUpd()}});
+$('lRes').addEventListener('click',()=>{lPlay=false;$('lPlay').textContent='Erwärmen';$('lT').value=20;lUpd()});
+const LP=[{k:'Tabelle: 10 l, 10 K',v:10,d:10},{k:'Heizungsanlage 1,5 m³, 18 → 90 °C',v:1500,d:72},{k:'Kühlwasser Auto 7 l, 20 → 90 °C',v:7,d:70},{k:'Tankwagen 30 000 l, +15 K',v:30000,d:15}];
+LP.forEach(p=>{const b=document.createElement('button');b.textContent=p.k;b.addEventListener('click',()=>{$('lV').value=p.v;$('lD').value=p.d;lCalc()});$('lPre').appendChild(b)});
+function lCalc(){const V=+$('lV').value||0,d=+$('lD').value||0;const vals=LIQ.map(l=>l.g*V*d*1000),mx=Math.max(...vals.map(Math.abs))||1;
+  $('lBars').innerHTML=LIQ.map((l,i)=>'<div class="bar"><span>'+l.n+'</span><span><i style="width:'+(Math.abs(vals[i])/mx*100).toFixed(1)+'%;background:'+l.c+'"></i></span><span>'+(Math.abs(vals[i])>=10000?nf(vals[i]/1000,1)+' l':nf(vals[i],1)+' ml')+'</span></div>').join('')+'<p class="note">γ-Werte aus der Tabelle im Skript, Glycerin 0,0005 1/K. Wasser gilt nur um 20 °C; zwischen 0 und 4 °C verhält es sich anders (Anomalie).</p>';}
+['lV','lD'].forEach(id=>$(id).addEventListener('input',lCalc));
+
+/* ---------- Bimetall ---------- */
+let bMode=0,bSwap=false,bEx=1,bTi=20,bOn=true,bRun=false,bHist=[],bTime=0;
+const BL=400,BTH=9,BX=74,BY=180;
+const kap=(T,sgn,E)=>sgn*E*9e-6*(T-20)/4; /* 1/px, Streifen 100 mm = 400 px, h = 1 mm */
+function bShape(k,psi=0){const cp=Math.cos(psi),spp=Math.sin(psi);const G=$('bStrip');G.innerHTML='';const pts=[];for(let s=0;s<=BL;s+=8){const t=k*s;let x,y;if(Math.abs(k)<1e-9){x=s;y=0}else{x=Math.sin(t)/k;y=(1-Math.cos(t))/k}pts.push([x,y,t])}
+  const P=(o)=>pts.map(([x,y,t])=>{const X=x-o*Math.sin(t),Y=y+o*Math.cos(t);return[BX+X*cp+Y*spp,BY-(-X*spp+Y*cp)]});
+  const top=P(BTH),mid=P(0),bot=P(-BTH);
+  const poly=(a,b)=>a.concat(b.slice().reverse()).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const T=bMode?bTi:+$('bT').value;const iron='#6b737b',brass='#cfa53a';
+  const [cT,cB]=bSwap?[brass,iron]:[iron,brass];
+  el('polygon',{points:poly(top,mid),fill:tcol(T,cT),stroke:'#222','stroke-width':.8},G);
+  el('polygon',{points:poly(mid,bot),fill:tcol(T,cB),stroke:'#222','stroke-width':.8},G);
+  $('bL1').setAttribute('y',BY-BTH-8);$('bL1').textContent=bSwap?'Messing':'Eisen';
+  $('bL2').setAttribute('y',BY+BTH+20);$('bL2').textContent=bSwap?'Eisen':'Messing';
+  return mid[mid.length-1];}
+function bFree(){const T=+$('bT').value;$('bTo').textContent=degC(T);const sgn=bSwap?-1:1;const tip=bShape(kap(T,sgn,bEx));
+  const km=sgn*9e-6*(T-20);const y=Math.abs(km)<1e-12?0:(1-Math.cos(km*100))/km;
+  $('bY').textContent=nf(Math.abs(y),2)+' mm '+(y>0.005?'nach oben':y<-0.005?'nach unten':'');
+  $('bDir').textContent=T>20?'Erwärmt: Messing wird länger als Eisen und liegt außen. Der Streifen krümmt sich zur Eisenseite.':T<20?'Abgekühlt: Messing zieht sich stärker zusammen und liegt innen. Der Streifen krümmt sich zur Messingseite.':'Bei 20 °C ist der Streifen gerade.';
+  const H=$('bHeat');H.innerHTML='';if(T>40)bFlame(H,(T-40)/260);if(T<0)el('text',{x:300,y:330,'text-anchor':'middle','font-size':15,fill:'var(--cold)'},H).textContent='Kältespray';$('bCt').innerHTML='';}
+function bFlame(H,f){const x=330,y=330;el('rect',{x:x-14,y:y-6,width:28,height:36,fill:'#555'},H);
+  el('path',{d:'M'+(x-16)+' '+(y-6)+' Q'+x+' '+(y-6-130*f-20)+' '+(x+16)+' '+(y-6)+' Z',fill:'#f28c1c',opacity:.85},H);
+  el('path',{d:'M'+(x-8)+' '+(y-6)+' Q'+x+' '+(y-6-70*f-10)+' '+(x+8)+' '+(y-6)+' Z',fill:'#2f72dc',opacity:.8},H);}
+const BP=[{k:'Synthetik 110 °C',t:110},{k:'Wolle 150 °C',t:150},{k:'Baumwolle 200 °C',t:200},{k:'Leinen 220 °C',t:220}];
+BP.forEach(p=>{const b=document.createElement('button');b.textContent=p.k;b.addEventListener('click',()=>{$('bS').value=p.t;bIron()});$('bPre').appendChild(b)});
+function bIron(){const Ts=+$('bS').value;$('bSo').textContent=degC(Ts);
+  /* Kontakt fest unter der Spitze. Die Stellschraube drückt den Streifen vor (Vorspannung p0). Der Streifen hebt erst ab, wenn seine Wärmekrümmung die Vorspannung übertrifft. */
+  const lift=k=>Math.abs(k)<1e-9?0:(1-Math.cos(k*BL))/k;
+  const kn=kap(Math.max(bTi,20),1,10),p0=lift(kap(Ts,1,10));
+  const psi=Math.min(lift(kn),p0)/BL;bShape(kn,psi);const sx=157,sy=BY-BTH+(sx-BX)*Math.sin(psi)-kn*(sx-BX)**2/2;
+  const cx=BX+BL-6,cy=BY+BTH;
+  const C=$('bCt');C.innerHTML='';
+  el('rect',{x:cx-12,y:cy,width:24,height:8,fill:'#c9a227',stroke:'#333'},C);
+  el('rect',{x:cx-22,y:cy+8,width:44,height:16,fill:'#555'},C);
+  el('line',{x1:cx,y1:cy+24,x2:cx,y2:300,stroke:'#333','stroke-width':2},C);el('line',{x1:cx,y1:300,x2:120,y2:300,stroke:'#333','stroke-width':2},C);
+  el('line',{x1:52,y1:210,x2:52,y2:300,stroke:'#333','stroke-width':2},C);
+  let d='M120 300';for(let i=0;i<8;i++)d+=' q4 -14 8 0';el('path',{d,fill:'none',stroke:bOn?'var(--hot)':'#777','stroke-width':4},C);
+  el('line',{x1:52,y1:300,x2:120,y2:300,stroke:'#333','stroke-width':2},C);
+  /* Stellschraube an der Einspannung */
+  el('rect',{x:sx-7,y:sy-62,width:14,height:62,fill:'#8a8f96',stroke:'#333'},C);el('rect',{x:sx-15,y:sy-72,width:30,height:10,rx:2,fill:'#555'},C);
+  el('text',{x:sx+24,y:sy-62,'font-size':14},C).textContent='Stellschraube (Vorspannung)';
+  el('text',{x:150,y:330,'font-size':14},C).textContent='Heizwendel';el('text',{x:cx-30,y:cy+44,'font-size':14,'text-anchor':'end'},C).textContent='fester Kontakt';
+  el('rect',{x:20,y:318,width:110,height:30,rx:4,fill:tcol(bTi,'#9aa1a8'),opacity:.9},C);el('text',{x:28,y:338,'font-size':13,fill:'#111'},C).textContent='Sohle';
+  $('bTi').textContent=nf(bTi,0)+' °C';const H=$('bH');H.textContent=bOn?'an':'aus';H.className='badge '+(bOn?'no':'');$('bHeat').innerHTML='';
+  bPlot(Ts);}
+function bPlot(Ts){const S=$('bPlot');S.innerHTML='';const y=T=>145-T/260*130,x=t=>40+t/60*550;
+  [0,100,200].forEach(T=>{el('line',{x1:40,y1:y(T),x2:590,y2:y(T),stroke:'var(--mut)','stroke-opacity':.3},S);el('text',{x:34,y:y(T)+4,'text-anchor':'end','font-size':12,class:'sv-mut'},S).textContent=T});
+  el('line',{x1:40,y1:y(Ts),x2:590,y2:y(Ts),stroke:'var(--cold)','stroke-dasharray':'6 5','stroke-width':2},S);
+  el('text',{x:44,y:y(Ts)-6,'font-size':12,fill:'var(--cold)'},S).textContent='Soll';
+  const t0=Math.max(0,bTime-60);if(bHist.length>1)el('polyline',{points:bHist.map(p=>x(p[0]-t0).toFixed(1)+','+y(p[1]).toFixed(1)).join(' '),fill:'none',stroke:'var(--hot)','stroke-width':2.5},S);
+  el('text',{x:590,y:156,'text-anchor':'end','font-size':12,class:'sv-mut'},S).textContent='Zeit (letzte 60 s, beschleunigt) · Krümmung überhöht';}
+function bTick(dt){if(bMode!==1||!bRun)return;const Ts=+$('bS').value;dt=Math.min(dt,.1);
+  for(let i=0;i<4;i++){const h=dt/4;bTi+=((bOn?12:0)-0.03*(bTi-20))*h;if(bOn&&bTi>Ts+8)bOn=false;else if(!bOn&&bTi<Ts-8)bOn=true;bTime+=h}
+  bHist.push([bTime,bTi]);while(bHist.length&&bHist[0][0]<bTime-60)bHist.shift();bIron();}
+function bSet(m){bMode=m;$('bM1').setAttribute('aria-pressed',m===0);$('bM2').setAttribute('aria-pressed',m===1);$('bFree').hidden=m!==0;$('bIron').hidden=m!==1;$('bPlotW').hidden=m!==1;
+  if(m===1){bSwap=false;bIron()}else{bRun=false;$('bRun').textContent='Start';bFree()}}
+$('bM1').addEventListener('click',()=>bSet(0));$('bM2').addEventListener('click',()=>bSet(1));
+$('bT').addEventListener('input',bFree);
+$('bSw').addEventListener('click',()=>{bSwap=!bSwap;bFree()});
+$('bEx').addEventListener('click',()=>{bEx=bEx===1?3:1;$('bEx').setAttribute('aria-pressed',bEx===3);bFree()});
+$('bS').addEventListener('input',bIron);
+$('bRun').addEventListener('click',()=>{bRun=!bRun;$('bRun').textContent=bRun?'Pause':'Start'});
+$('bRst').addEventListener('click',()=>{bTi=20;bOn=true;bHist=[];bTime=0;bIron()});
+
+/* ---------- Rechentraining ---------- */
+const R=(a,b,st=1)=>a+st*Math.floor(Math.random()*((b-a)/st+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const TASKS=[
+ ()=>{const c=Math.random()<.5;if(c){const t=pick([-25,-8,15,35,120,250,-40]);return{t:'Temperatur umrechnen',afb:'AFB I',q:'Rechnen Sie die Temperatur ϑ = '+t+' °C in Kelvin um.',ans:t+273,unit:'K',tol:0.6,
+   h1:'T = ϑ + 273',h2:'T = '+t+' + 273',sol:'T = '+(t+273)+' K'}}
+   const T=pick([173,253,293,318,508,623]);return{t:'Temperatur umrechnen',afb:'AFB I',q:'Rechnen Sie die Temperatur T = '+T+' K in Grad Celsius um.',ans:T-273,unit:'°C',tol:0.6,h1:'ϑ = T − 273',h2:'ϑ = '+T+' − 273',sol:'ϑ = '+(T-273)+' °C'}},
+ ()=>{const l=pick([6,12,15,18,30])*1000,s=Math.random()<.5,t2=s?R(30,45):R(-25,-5),d=t2-20,dl=12e-6*l*d;
+   return{t:'Schiene',afb:'AFB I',q:'Eine Schiene aus unlegiertem Stahl ist bei 20 °C genau '+nf(l/1000)+' m lang. Berechnen Sie die Längenänderung Δl '+(s?'im Sommer bei ':'im Winter bei ')+t2+' °C. (Bei Verkürzung mit Minuszeichen.)',ans:dl,unit:'mm',
+   h1:'Δl = α · l₀ · Δϑ, Δϑ = ϑ₂ − ϑ₁. Länge in mm umrechnen.',h2:'Δl = 0,000012 1/K · '+nf(l)+' mm · ('+t2+' °C − 20 °C) = 0,000012 1/K · '+nf(l)+' mm · '+d+' K',sol:'Δl = '+sg(dl)+' mm'}},
+ ()=>{const d1=pick([40,60,80,100,120]),T=R(80,120,5),d2=d1*(1+16e-6*(T-20));
+   return{t:'Lager warm aufziehen',afb:'AFB I',q:'Ein Rillenkugellager hat bei 20 °C den Innendurchmesser '+nfx(d1,3)+' mm. Es wird zum Warmaufziehen auf '+T+' °C erwärmt (α = 0,000016 1/K). Berechnen Sie den neuen Innendurchmesser d₂.',ans:d2,unit:'mm',tolAbs:Math.max(0.0015,0.02*(d2-d1)),
+   h1:'Der Durchmesser verhält sich wie eine Länge: Δd = α · d₁ · Δϑ, dann d₂ = d₁ + Δd.',h2:'Δd = 0,000016 1/K · '+d1+' mm · '+(T-20)+' K = '+nf(d2-d1,4)+' mm',sol:'d₂ = '+nfx(d2,3)+' mm'}},
+ ()=>{const d1=pick([12,16,18,20,25]),k=pick([1,2,3]),dd=k*0.01,t2=20-dd/(12e-6*d1);
+   return{t:'Bolzen kalt einsetzen',afb:'AFB II',q:'Ein Bolzen aus unlegiertem Stahl (α = 0,000012 1/K) hat bei 20 °C den Durchmesser '+nfx(d1,3)+' mm. Zur Montage muss er auf '+nfx(d1-dd,3)+' mm schrumpfen. Berechnen Sie, auf welche Temperatur ϑ₂ er mindestens abgekühlt werden muss.',ans:t2,unit:'°C',tolAbs:Math.max(1,0.02*Math.abs(t2-20)),
+   h1:'Formel nach Δϑ umstellen: Δϑ = Δd / (α · d₁). Δd ist hier negativ. Dann ϑ₂ = ϑ₁ + Δϑ.',h2:'Δϑ = −'+nf(dd,3)+' mm / (0,000012 1/K · '+d1+' mm) = '+nf(t2-20,1)+' K',sol:'ϑ₂ = 20 °C + ('+nf(t2-20,1)+' K) ≈ '+nf(t2,1)+' °C'}},
+ ()=>{const l=R(300,600,20),dT=pick([30,40,45,50,60]),dl=12e-6*l*dT;
+   return{t:'Getriebewelle',afb:'AFB I',q:'Eine Getriebewelle aus unlegiertem Stahl (α = 0,000012 1/K) hat einen Lagerabstand von '+l+' mm. Im Betrieb erwärmt sie sich um '+dT+' K. Berechnen Sie, um wie viel Millimeter sich der Lagerabstand ändert.',ans:dl,unit:'mm',
+   h1:'Δl = α · l₀ · Δϑ. Die Temperaturerhöhung ist direkt in K gegeben.',h2:'Δl = 0,000012 1/K · '+l+' mm · '+dT+' K',sol:'Δl = '+nf(dl,4)+' mm. Das Loslager muss diese Verschiebung aufnehmen.'}},
+ ()=>{const V=pick([0.5,0.8,1.2,1.5,2,3]),t1=R(10,20),t2=R(60,90,5),dV=0.00018*V*(t2-t1);
+   return{t:'Heizungswasser',afb:'AFB II',q:'Eine Heizungsanlage enthält '+nf(V)+' m³ Wasser von '+t1+' °C. Es wird auf '+t2+' °C erwärmt (γ = 0,00018 1/K). Berechnen Sie, wie viel Liter das Ausgleichsgefäß mindestens aufnehmen muss.',ans:dV*1000,unit:'l',
+   h1:'ΔV = γ · V₀ · Δϑ. 1 m³ = 1000 l.',h2:'ΔV = 0,00018 1/K · '+nf(V)+' m³ · '+(t2-t1)+' K = '+nf(dV,5)+' m³',sol:'ΔV = '+nf(dV*1000,2)+' l'}},
+ ()=>{const a=pick([[23e-6,'Aluminium'],[18e-6,'Messing']]),l=pick([500,800,1000,1500]),dT=R(30,90,5),dl=a[0]*l*dT;
+   return{t:'Temperaturdifferenz gesucht',afb:'AFB II',q:'Ein Stab aus '+a[1]+' (α = '+pow(a[0])+') mit l₀ = '+l+' mm verlängert sich beim Erwärmen um '+nf(dl,3)+' mm. Berechnen Sie die Temperaturerhöhung Δϑ.',ans:dT,unit:'K',
+   h1:'Δl = α · l₀ · Δϑ nach Δϑ umstellen: Δϑ = Δl / (α · l₀).',h2:'Δϑ = '+nf(dl,3)+' mm / ('+pow(a[0])+' · '+l+' mm)',sol:'Δϑ = '+dT+' K'}}];
+let Q,qn=0,qr=0,qStep=0;
+$('qTab').innerHTML=MAT.map(m=>'<div>'+m.n+': α = '+pow(m.a)+'</div>').join('')+'<div>Lagerstahl: α = 16 · 10⁻⁶ 1/K</div>'+LIQ.map(l=>'<div>'+l.n+': γ = '+nf(l.g,5)+' 1/K</div>').join('');
+function qNew(){let n;do{n=pick(TASKS)()}while(Q&&n.t===Q.t&&TASKS.length>1);Q=n;qStep=0;Q.done=false;
+  $('qAfb').textContent=Q.afb;$('qTitle').textContent=Q.t;$('qText').textContent=Q.q;$('qUnit').textContent=Q.unit;$('qIn').value='';$('qFb').innerHTML='';$('qHints').innerHTML='';qBtns();}
+function qBtns(){$('qH2').disabled=qStep<1;$('qH3').disabled=qStep<2;}
+function qHint(n){if(n>qStep+1)return;qStep=Math.max(qStep,n);const t=[Q.h1,Q.h2,Q.sol][n-1];const d=document.createElement('div');d.className='hint';d.textContent=['Ansatz: ','Eingesetzt: ','Lösung: '][n-1]+t;$('qHints').appendChild(d);qBtns();}
+$('qH1').addEventListener('click',()=>{if(qStep<1)qHint(1)});$('qH2').addEventListener('click',()=>{if(qStep<2)qHint(2)});$('qH3').addEventListener('click',()=>{if(qStep<3)qHint(3)});
+$('qForm').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('qIn').value.replace(/\s/g,'').replace('−','-').replace(',','.'));if(isNaN(v)){$('qFb').innerHTML='<p>Bitte eine Zahl eingeben.</p>';return}
+  const tol=Q.tolAbs??(Q.tol??Math.abs(Q.ans)*0.02);const ok=Math.abs(v-Q.ans)<=tol;
+  if(!Q.done){qn++;if(ok)qr++;Q.done=true}
+  let msg=ok?'<p class="okc"><b>Richtig!</b></p>':'<p class="hot"><b>Noch nicht richtig.</b></p>';
+  if(!ok&&Q.ans!==0){const r=Math.abs(v/Q.ans);if(Math.abs(r-1000)<20||Math.abs(r-0.001)<0.00002)msg+='<p>Ihr Wert ist um den Faktor 1000 daneben. Prüfen Sie die Einheiten (m ↔ mm, m³ ↔ l).</p>';else if(Math.abs(Math.abs(v)-Math.abs(Q.ans))<=tol)msg+='<p>Der Betrag stimmt, achten Sie auf das Vorzeichen.</p>';else msg+='<p>Nutzen Sie bei Bedarf die Hilfen.</p>'}
+  $('qFb').innerHTML=msg;$('qScore').textContent=qr+' von '+qn+' beim ersten Versuch richtig';});
+$('qNew').addEventListener('click',qNew);
+
+/* ---------- Loop ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(cur==='teilchen')tDraw(dt);if(cur==='fuegen')fTick(dt);if(cur==='fluessig')lTick(dt);if(cur==='bimetall')bTick(dt);
+  requestAnimationFrame(loop)}
+route();tUpd();tDraw(0);fUpd();sUpd();gUpd();lUpd();lCalc();bFree();bIron();bSet(0);qNew();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
