@@ -9,6 +9,7 @@ Interaktive Simulationen für den Physikunterricht.
 
 ## TG13
 - [Überlagerung von Wellen](TG13/wellen-ueberlagerung.html): Überlagerung von Störungen (7.2.1) und stehende Welle (7.2.2)
+- [7.4 Eigenschwingungen: Randbedingung und Schwingungsform](TG13/7.4_eigenschwingungen-randbedingungen.html): stehende Wellen bei den Randbedingungen fest–fest, offen–offen und offen–fest (wie Skript 7.4, Fälle a–c); Harmonische wählbar, Knoten und Bäuche, Eigenfrequenzen f_k und Länge l in λ-Abschnitten, Druckamplitude für Orgelpfeifen, Formeln verdeckbar
 
 ## MPG
 ### Hydrostatik

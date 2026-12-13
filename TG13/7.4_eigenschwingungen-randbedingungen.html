@@ -1,0 +1,375 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>7.4 Eigenschwingungen – Randbedingungen und Schwingungsformen</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#fff; --ink:#17202a; --muted:#566473; --line:#cfd7df; --head:#e6eef7;
+  --blue:#1f5fa8; --red:#c0392b; --node:#b86e00; --anti:#23875a; --press:#7a4fa3;
+  --accent:#1d5a86; --accent-ink:#fff; --chip:#f2f5f8;
+  --font-ui:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+.app{max-width:1400px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px}
+header h1{margin:0;font-size:1.4rem;line-height:1.2}
+header span{color:var(--muted);font-size:.9rem}
+.cases{display:flex;gap:8px;flex-wrap:wrap}
+.cases button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:700;min-height:44px}
+.cases button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cases small{font-weight:400;opacity:.85}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-areas:"st pa" "ov pa";gap:14px;align-items:start}
+.stage{grid-area:st;min-width:0}.ov{grid-area:ov;min-width:0}.panel{grid-area:pa}
+@media (max-width:960px){.view{grid-template-columns:minmax(0,1fr);grid-template-areas:"st" "pa" "ov"}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.stage{overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 14px 0;font-size:.92rem}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+.legend .dot{width:12px;height:12px;border-radius:50%}
+#main{display:block;width:100%;height:clamp(260px,46vh,520px)}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-top:1px solid var(--line)}
+.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;font-weight:700;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:7em}
+.transport label{display:flex;align-items:center;gap:8px;flex:1 1 220px}
+.transport input{flex:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel{padding:4px 16px 16px}
+.panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px}
+.harm{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.harm button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;min-height:44px;font-weight:700;font-family:var(--font-num)}
+.harm button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.harmname{margin:8px 0 0;color:var(--muted);font-size:.92rem}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:10px}
+.ctl output{font-family:var(--font-num);font-size:.92rem}
+.ctl input,.ctl select{grid-column:1/-1;width:100%}
+input[type=range]{accent-color:var(--accent);height:28px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);min-height:44px}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--accent)}
+.res{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:1.02rem;align-items:baseline}
+.res dt{color:var(--muted)} .res dd{margin:0;font-family:var(--font-num)}
+.law{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:1.05rem}
+.law .eq{font-size:1.15rem;margin:4px 0}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+i.v{font-style:italic;font-family:"Cambria Math","Times New Roman",serif}
+.hidden-sol{filter:blur(6px);cursor:pointer;user-select:none}
+/* Übersichtstabelle wie im Skript */
+.ov h2{margin:0;padding:12px 14px 0;font-size:1.05rem}
+.ov p{margin:4px 14px 10px;color:var(--muted);font-size:.9rem}
+table{border-collapse:collapse;width:100%}
+th,td{border-top:1px solid var(--line);padding:6px 10px;text-align:center}
+th{background:var(--head);font-size:.95rem}
+td+td,th+th{border-left:1px solid var(--line)}
+tbody tr{cursor:pointer}
+tbody tr.sel{background:rgba(29,90,134,.08)}
+td.fq,td.ll{font-size:1.1rem;white-space:nowrap}
+td canvas{display:block;width:100%;height:90px}
+@media (max-width:620px){th,td{padding:4px}td.fq,td.ll{font-size:.92rem}td.nm{font-size:.85rem}}
+.box{padding:12px 16px;font-size:.98rem}
+.box h2{margin:0 0 6px;font-size:1.05rem}
+.box ul{margin:6px 0;padding-left:1.2em}
+footer{color:var(--muted);font-size:.82rem}
+footer a{color:inherit}
+</style></head>
+<body><div class="app">
+<header>
+  <div><h1>Eigenschwingungen: Randbedingung und Schwingungsform</h1><span>Physik TG13 · 7.4 Eigenschwingungen, Resonanz · stehende Wellen auf einem Wellenträger der Länge <i class="v">l</i></span></div>
+</header>
+<div class="cases" role="tablist" aria-label="Randbedingung">
+  <button role="tab" data-case="a" aria-selected="true">a) fest – fest <small>(beide Enden fest)</small></button>
+  <button role="tab" data-case="b" aria-selected="false">b) offen – offen <small>(beide Enden offen)</small></button>
+  <button role="tab" data-case="c" aria-selected="false">c) offen – fest <small>(ein Ende offen, eins fest)</small></button>
+</div>
+
+<div class="view">
+    <section class="card stage">
+      <div class="legend">
+        <span><i style="background:var(--ink)"></i>Wellenträger y(x, t)</span>
+        <span><i style="background:var(--blue)"></i><i style="background:var(--red);margin-left:-4px"></i>maximale Elongationen</span>
+        <span><i class="dot" style="background:var(--node)"></i>Knoten K</span>
+        <span><i class="dot" style="background:var(--anti)"></i>Bauch B</span>
+        <span id="lgP" hidden><i style="background:repeating-linear-gradient(90deg,var(--press) 0 5px,transparent 5px 8px)"></i>Druckamplitude (Schall)</span>
+      </div>
+      <canvas id="main" aria-label="Animation der stehenden Welle"></canvas>
+      <div class="transport">
+        <button class="btn primary" id="play">⏸ Pause</button>
+        <button class="btn" id="step" title="Einzelbild vor">⏭ Schritt</button>
+        <label>Zeitlupe <input type="range" id="speed" min="0.1" max="1.5" step="0.05" value="0.5"></label>
+      </div>
+    </section>
+
+    <section class="card ov">
+      <h2 id="ovTitle">Übersicht: 1. bis 3. Harmonische</h2>
+      <p>Wie im Skript. Tippe auf eine Zeile, um diese Schwingungsform oben groß anzuzeigen.</p>
+      <table>
+        <thead><tr><th>Schwingungsform</th><th>Frequenz <i class="v">f<sub>k</sub></i></th><th style="width:48%">Maximale Elongationen</th><th><i class="v">l</i></th></tr></thead>
+        <tbody id="ovBody"></tbody>
+      </table>
+    </section>
+
+  <aside class="card panel">
+    <h2>Harmonische k</h2>
+    <div class="harm" id="harm"></div>
+    <p class="harmname" id="harmName"></p>
+
+    <h2>Wellenträger</h2>
+    <div class="ctl"><label for="preset">Beispiel</label><span></span>
+      <select id="preset">
+        <option value="custom">eigene Werte</option>
+        <option value="gummi">Gummiband (LV Exzenter)</option>
+        <option value="saite">Gitarrensaite (tiefe E-Saite)</option>
+        <option value="pfeife">Orgelpfeife (Luft, 20 °C)</option>
+      </select></div>
+    <div class="ctl"><label for="len">Länge <i class="v">l</i></label><output id="lenO"></output><input type="range" id="len" min="0.2" max="3" step="0.01" value="1"></div>
+    <div class="ctl"><label for="spd">Ausbreitungsgeschwindigkeit <i class="v">c</i></label><output id="spdO"></output><input type="range" id="spd" min="1" max="400" step="1" value="10"></div>
+
+    <h2>Ergebnis</h2>
+    <dl class="res">
+      <dt>Wellenlänge</dt><dd id="rLam"></dd>
+      <dt>Eigenfrequenz</dt><dd id="rF"></dd>
+      <dt>Grundfrequenz</dt><dd id="rF1"></dd>
+      <dt>Knoten / Bäuche</dt><dd id="rKB"></dd>
+    </dl>
+    <div class="law" id="law"></div>
+
+    <h2>Anzeige</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="cEnv" checked> maximale Elongationen (blau/rot)</label>
+      <label><input type="checkbox" id="cKB" checked> Knoten und Bäuche markieren</label>
+      <label><input type="checkbox" id="cLam" checked> Länge <i class="v">l</i> in λ-Abschnitten</label>
+      <label><input type="checkbox" id="cP"> Druckamplitude (Schall in der Pfeife)</label>
+      <label><input type="checkbox" id="cHide"> Formeln verdecken (selbst herleiten)</label>
+    </div>
+  </aside>
+</div>
+
+<section class="card box" id="info"></section>
+
+<footer>Inhalte: <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a> · Code: MIT · <a href="../index.html">alle Simulationen</a></footer>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const CSS=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- Physik ---------- */
+// Linkes Ende x=0, rechtes Ende x=l (normiert u=x/l)
+const CASES={
+  a:{left:"fest",right:"fest",title:"a) fest – festes Ende",
+     n:k=>k, den:2,                       // l = n·λ/2, f = n·c/(2l)
+     shape:(u,k)=>Math.sin(k*Math.PI*u),
+     slope:(u,k)=>Math.cos(k*Math.PI*u),
+     nodes:k=>Array.from({length:k+1},(_,j)=>j/k),
+     anti:k=>Array.from({length:k},(_,j)=>(j+.5)/k)},
+  b:{left:"offen",right:"offen",title:"b) offen – offenes Ende",
+     n:k=>k, den:2,
+     shape:(u,k)=>Math.cos(k*Math.PI*u),
+     slope:(u,k)=>Math.sin(k*Math.PI*u),
+     nodes:k=>Array.from({length:k},(_,j)=>(j+.5)/k),
+     anti:k=>Array.from({length:k+1},(_,j)=>j/k)},
+  c:{left:"offen",right:"fest",title:"c) offen – festes Ende",
+     n:k=>2*k-1, den:4,                   // l = (2k−1)·λ/4, f = (2k−1)·c/(4l)
+     shape:(u,k)=>Math.cos((2*k-1)*Math.PI*u/2),
+     slope:(u,k)=>Math.sin((2*k-1)*Math.PI*u/2),
+     nodes:k=>Array.from({length:k},(_,j)=>(2*j+1)/(2*k-1)),
+     anti:k=>Array.from({length:k},(_,j)=>2*j/(2*k-1))}
+};
+const st={cs:"a",k:1,t:0,run:true,speed:.5,l:1,c:10};
+
+/* ---------- Zeichnen ---------- */
+function setup(cv){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const ctx=cv.getContext("2d");ctx.setTransform(d,0,0,d,0,0);
+  return {ctx,w:r.width,h:r.height};
+}
+function wall(ctx,x,yc,hh,side){ // side: +1 Wand rechts vom Ende, -1 links
+  const bw=12, x0=side>0?x:x-bw;
+  ctx.save();ctx.fillStyle="#fff";ctx.fillRect(x0,yc-hh,bw,2*hh);
+  ctx.beginPath();ctx.rect(x0,yc-hh,bw,2*hh);ctx.clip();
+  ctx.strokeStyle="#555";ctx.lineWidth=1.5;
+  for(let y=yc-hh-bw;y<yc+hh+bw;y+=6){ctx.beginPath();ctx.moveTo(x0,y+bw);ctx.lineTo(x0+bw,y);ctx.stroke()}
+  ctx.restore();ctx.strokeStyle="#555";ctx.lineWidth=1.5;ctx.strokeRect(x0,yc-hh,bw,2*hh);
+}
+function openEnd(ctx,x,yc,hh){
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="#888";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(x,yc-hh);ctx.lineTo(x,yc+hh);ctx.stroke();ctx.restore();
+}
+function curve(ctx,x0,x1,yc,A,f){
+  ctx.beginPath();const N=240;
+  for(let i=0;i<=N;i++){const u=i/N,x=x0+u*(x1-x0),y=yc-A*f(u);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  ctx.stroke();
+}
+function arrowH(ctx,xa,xb,y){
+  const s=Math.sign(xb-xa)||1;ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke();
+  for(const [x,d] of [[xa,s],[xb,-s]]){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+d*8,y-4);ctx.lineTo(x+d*8,y+4);ctx.closePath();ctx.fill()}
+}
+function drawWave(cv,cs,k,phase,big){
+  const {ctx,w,h}=setup(cv),C=CASES[cs];
+  ctx.clearRect(0,0,w,h);
+  const showLam=big&&$("#cLam").checked;
+  const padX=big?Math.max(34,w*.06):18;
+  const x0=padX,x1=w-padX;
+  const bottom=big?(showLam?78:44):6;
+  const yc=big?(h-bottom+14)/2:h/2;
+  const A=big?Math.min((h-bottom)*.36,150):h*.36, hh=A*1.15;
+  const blue=CSS("--blue"),red=CSS("--red"),ink=CSS("--ink");
+  // Ruhelage
+  ctx.strokeStyle="#9aa4ae";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,yc);ctx.lineTo(x1,yc);ctx.stroke();
+  // Ränder
+  if(C.left==="fest")wall(ctx,x0,yc,hh,-1);else openEnd(ctx,x0,yc,hh);
+  if(C.right==="fest")wall(ctx,x1,yc,hh,+1);else openEnd(ctx,x1,yc,hh);
+  const f=u=>C.shape(u,k);
+  // Druckamplitude
+  if(big&&$("#cP").checked){
+    ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle=CSS("--press");ctx.lineWidth=2;
+    curve(ctx,x0,x1,yc,A,u=>Math.abs(C.slope(u,k)));ctx.restore();
+  }
+  // maximale Elongationen
+  if(!big||$("#cEnv").checked){
+    ctx.lineWidth=big?3:2.4;ctx.lineCap="round";
+    ctx.strokeStyle=blue;curve(ctx,x0,x1,yc,A,f);
+    ctx.strokeStyle=red;curve(ctx,x0,x1,yc,A,u=>-f(u));
+  }
+  // momentane Auslenkung
+  if(big||phase!==null){
+    const a=Math.cos(phase);
+    ctx.strokeStyle=ink;ctx.lineWidth=big?4:2;ctx.lineCap="round";curve(ctx,x0,x1,yc,A*a,f);
+    if(big){ // Teilchen auf dem Träger
+      ctx.fillStyle=ink;const n=Math.round((x1-x0)/26);
+      for(let i=0;i<=n;i++){const u=i/n;ctx.beginPath();ctx.arc(x0+u*(x1-x0),yc-A*a*f(u),3,0,7);ctx.fill()}
+    }
+  }
+  // Knoten / Bäuche
+  if(big&&$("#cKB").checked){
+    ctx.font="700 14px "+CSS("--font-ui");ctx.textAlign="center";ctx.textBaseline="bottom";
+    for(const u of C.nodes(k)){const x=x0+u*(x1-x0);
+      ctx.fillStyle=CSS("--node");ctx.beginPath();ctx.arc(x,yc,7,0,7);ctx.fill();
+      ctx.fillText("K",x+(u>0.98?-14:u<0.02?14:0),yc-10)}
+    for(const u of C.anti(k)){const x=x0+u*(x1-x0);
+      ctx.strokeStyle=CSS("--anti");ctx.lineWidth=2.5;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(x,yc-A);ctx.lineTo(x,yc+A);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=CSS("--anti");ctx.beginPath();ctx.arc(x,yc-A*f(u),6,0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(x,yc+A*f(u),6,0,7);ctx.fill();
+      ctx.textBaseline="top";ctx.fillText("B",x+(u>0.98?-14:u<0.02?14:0),yc+A+8);ctx.textBaseline="bottom"}
+  }
+  // Länge l und λ-Abschnitte
+  if(big){
+    const yl=h-(showLam?58:24);
+    ctx.strokeStyle="#444";ctx.fillStyle="#444";ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(x0,yc+hh+4);ctx.lineTo(x0,h-4);ctx.moveTo(x1,yc+hh+4);ctx.lineTo(x1,h-4);ctx.stroke();
+    ctx.save();ctx.font="italic 700 17px Cambria Math,Times New Roman,serif";const tw=24,xm=(x0+x1)/2;
+    arrowH(ctx,x0,xm-tw/2,yl);arrowH(ctx,x1,xm+tw/2,yl);
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("l",xm,yl);ctx.restore();
+    if(showLam){
+      const n=C.n(k),seg=(x1-x0)/n,y2=h-24,lab=C.den===2?"λ/2":"λ/4";
+      ctx.font="600 13px "+CSS("--font-ui");ctx.textAlign="center";ctx.textBaseline="middle";
+      for(let i=0;i<n;i++){
+        ctx.fillStyle=i%2?"rgba(29,90,134,.10)":"rgba(29,90,134,.22)";
+        ctx.fillRect(x0+i*seg,y2-11,seg,22);
+        ctx.fillStyle=CSS("--accent");if(seg>30)ctx.fillText(lab,x0+(i+.5)*seg,y2);
+      }
+      ctx.textAlign="left";ctx.fillStyle="#444";
+    }
+  }
+}
+
+/* ---------- Formeln ---------- */
+const fr=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+function fText(cs,k){const C=CASES[cs],n=C.n(k);
+  return `<i class="v">f</i><sub>${k}</sub> = ${n} · ${fr('<i class="v">c</i>',C.den+' <i class="v">l</i>')}`}
+function lText(cs,k){const C=CASES[cs],n=C.n(k);
+  return fr((n===1?"":n)+"λ",C.den)}
+const hideCls=()=>$("#cHide").checked?"hidden-sol":"";
+const fmt=(v,d=2)=>v.toLocaleString("de-DE",{maximumFractionDigits:d,minimumFractionDigits:0});
+function fmtF(f){return f>=100?fmt(f,0):f>=10?fmt(f,1):fmt(f,2)}
+
+/* ---------- Oberfläche ---------- */
+const NAMES=k=>k===1?"1. Harmonische ≙ Grundschwingung":`${k}. Harmonische ≙ ${k-1}. Oberschwingung`;
+function buildHarm(){
+  const box=$("#harm");box.innerHTML="";
+  for(let k=1;k<=6;k++){const b=document.createElement("button");b.textContent=k;b.setAttribute("aria-pressed",k===st.k);
+    b.setAttribute("aria-label",k+". Harmonische");b.onclick=()=>{st.k=k;update()};box.appendChild(b)}
+}
+function buildOv(){
+  const tb=$("#ovBody");tb.innerHTML="";
+  for(let k=1;k<=3;k++){
+    const tr=document.createElement("tr");tr.dataset.k=k;
+    tr.innerHTML=`<td class="nm">${k}. Harmonische</td><td class="fq"><span class="${hideCls()}">${fText(st.cs,k)}</span></td><td><canvas></canvas></td><td class="ll"><span class="${hideCls()}">${lText(st.cs,k)}</span></td>`;
+    tr.onclick=e=>{if(e.target.closest(".hidden-sol")){e.target.closest(".hidden-sol").classList.remove("hidden-sol");return}st.k=k;update()};
+    tb.appendChild(tr);
+  }
+}
+function update(){
+  const C=CASES[st.cs],k=st.k,n=C.n(k);
+  document.querySelectorAll(".cases button").forEach(b=>b.setAttribute("aria-selected",b.dataset.case===st.cs));
+  document.querySelectorAll("#harm button").forEach((b,i)=>b.setAttribute("aria-pressed",i+1===k));
+  $("#harmName").textContent=NAMES(k);
+  $("#ovTitle").textContent="Übersicht "+C.title+": 1. bis 3. Harmonische";
+  document.querySelectorAll("#ovBody tr").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.k===k));
+  $("#lenO").textContent=fmt(st.l)+" m";$("#spdO").textContent=fmt(st.c,0)+" m/s";
+  const lam=C.den*st.l/n, f=st.c/lam, f1=st.c/(C.den*st.l);
+  const H=$("#cHide").checked;
+  $("#rLam").innerHTML=H?`<span class="hidden-sol">${fmt(lam,3)} m</span>`:`λ = ${fmt(lam,3)} m`;
+  $("#rF").innerHTML=H?`<span class="hidden-sol">${fmtF(f)} Hz</span>`:`<i class="v">f</i><sub>${k}</sub> = ${fmtF(f)} Hz`;
+  $("#rF1").innerHTML=H?`<span class="hidden-sol">${fmtF(f1)} Hz</span>`:`<i class="v">f</i><sub>1</sub> = ${fmtF(f1)} Hz`;
+  $("#rKB").textContent=C.nodes(k).length+" K / "+C.anti(k).length+" B";
+  const gen=st.cs==="c"
+    ?`<i class="v">l</i> = (2<i class="v">k</i> − 1) · ${fr("λ",4)}<br>⇒&nbsp; <i class="v">f<sub>k</sub></i> = (2<i class="v">k</i> − 1) · ${fr('<i class="v">c</i>','4 <i class="v">l</i>')}`
+    :`<i class="v">l</i> = <i class="v">k</i> · ${fr("λ",2)}<br>⇒&nbsp; <i class="v">f<sub>k</sub></i> = <i class="v">k</i> · ${fr('<i class="v">c</i>','2 <i class="v">l</i>')}`;
+  $("#law").innerHTML=`<div>Diese Schwingungsform:</div>
+    <div class="eq ${hideCls()}"><i class="v">l</i> = ${lText(st.cs,k)} &nbsp;&nbsp; ${fText(st.cs,k)}</div>
+    <div style="margin-top:6px">Allgemein (<i class="v">k</i> = 1, 2, 3, …):</div><div class="eq ${hideCls()}">${gen}</div>`;
+  document.querySelectorAll("#law .hidden-sol,.res .hidden-sol").forEach(e=>e.onclick=()=>e.classList.remove("hidden-sol"));
+  $("#lgP").hidden=!$("#cP").checked;
+  $("#info").innerHTML=INFO[st.cs];
+  draw();
+}
+const INFO={
+a:`<h2>a) Beide Enden fest</h2><ul>
+<li>An einem festen Ende kann der Wellenträger nicht schwingen: dort liegt immer ein <b>Knoten</b>.</li>
+<li>Stehende Wellen gibt es nur, wenn die Länge ein Vielfaches der halben Wellenlänge ist: <i class="v">l</i> = <i class="v">k</i> · λ/2.</li>
+<li>Die Eigenfrequenzen sind ganzzahlige Vielfache der Grundfrequenz: <i class="v">f<sub>k</sub></i> = <i class="v">k</i> · <i class="v">f</i><sub>1</sub> (z. B. Gitarrensaite, Gummiband im Lehrerversuch).</li></ul>`,
+b:`<h2>b) Beide Enden offen</h2><ul>
+<li>An einem offenen (losen) Ende kann der Wellenträger frei schwingen: dort liegt immer ein <b>Bauch</b>.</li>
+<li>Wieder gilt <i class="v">l</i> = <i class="v">k</i> · λ/2 und <i class="v">f<sub>k</sub></i> = <i class="v">k</i> · <i class="v">f</i><sub>1</sub>, alle Harmonischen kommen vor.</li>
+<li>Beispiel: <b>offene Orgelpfeife</b>. Am offenen Rohrende ist die Elongation maximal (Elongationsbauch) und der Druck bleibt normal (Druckknoten). Schalte „Druckamplitude“ ein.</li></ul>`,
+c:`<h2>c) Ein Ende offen, ein Ende fest</h2><ul>
+<li>Am offenen Ende liegt ein <b>Bauch</b>, am festen Ende ein <b>Knoten</b>. Die Länge ist ein ungeradzahliges Vielfaches von λ/4: <i class="v">l</i> = (2<i class="v">k</i> − 1) · λ/4.</li>
+<li>Es treten nur ungeradzahlige Vielfache der Grundfrequenz auf: <i class="v">f</i><sub>1</sub>, 3<i class="v">f</i><sub>1</sub>, 5<i class="v">f</i><sub>1</sub>, … Die Grundfrequenz ist halb so groß wie bei gleich langem Träger mit gleichen Enden.</li>
+<li>Beispiel: <b>gedeckte Orgelpfeife</b>. An der Wand: Elongationsknoten und Druckbauch, am offenen Ende: Elongationsbauch und Druckknoten.</li></ul>`};
+
+const PRESETS={gummi:{l:1,c:10},saite:{l:0.65,c:107},pfeife:{l:0.5,c:343}};
+$("#preset").onchange=e=>{const p=PRESETS[e.target.value];if(p){st.l=p.l;st.c=p.c;$("#len").value=p.l;$("#spd").value=p.c}
+  if(e.target.value==="pfeife"&&st.cs==="a"){st.cs="b";buildOv()} update()};
+$("#len").oninput=e=>{st.l=+e.target.value;$("#preset").value="custom";update()};
+$("#spd").oninput=e=>{st.c=+e.target.value;$("#preset").value="custom";update()};
+document.querySelectorAll(".cases button").forEach(b=>b.onclick=()=>{st.cs=b.dataset.case;buildOv();update()});
+["#cEnv","#cKB","#cLam","#cP"].forEach(s=>$(s).onchange=update);
+$("#cHide").onchange=()=>{buildOv();update()};
+$("#play").onclick=()=>{st.run=!st.run;$("#play").textContent=st.run?"⏸ Pause":"▶ Start"};
+$("#step").onclick=()=>{st.run=false;$("#play").textContent="▶ Start";st.t+=0.05;draw()};
+$("#speed").oninput=e=>st.speed=+e.target.value;
+
+/* ---------- Animation ---------- */
+// Zeitlupe: die Grundschwingung wird mit 0,5 Hz · Faktor gezeigt; höhere Harmonische entsprechend schneller (Verhältnis f_k/f_1 bleibt korrekt).
+function draw(){
+  const C=CASES[st.cs];
+  drawWave($("#main"),st.cs,st.k,2*Math.PI*C.n(st.k)*st.t,true);
+  document.querySelectorAll("#ovBody tr").forEach(tr=>{const k=+tr.dataset.k;
+    drawWave(tr.querySelector("canvas"),st.cs,k,k===st.k?2*Math.PI*C.n(k)*st.t:null,false)});
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(st.run){st.t+=dt*st.speed*0.5;draw()}requestAnimationFrame(loop)}
+window.addEventListener("resize",draw);
+buildHarm();buildOv();update();requestAnimationFrame(loop);
+</script>
+</body></html>
