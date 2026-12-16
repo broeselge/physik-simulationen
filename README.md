@@ -17,6 +17,9 @@ Interaktive Simulationen für den Physikunterricht.
 ### Wärmelehre
 - [3 Wärmeausdehnung](MPG/Waermelehre/3_waermeausdehnung.html): Teilchenmodell, Fügen mit Wärme (Kugel-Ring, Lager warm aufziehen, Bolzen kalt einsetzen), Längenausdehnung Δl = α·l₀·Δϑ, Toranlage, Flüssigkeiten im Steigrohr (ΔV = γ·V₀·Δϑ), Bimetall mit Bügeleisen-Thermostat, Rechentraining mit gestuften Hilfen
 
+## Hilfreiches
+- [Lineare Regression mit dem Casio fx-87DE PLUS](Hilfreiches/casio-fx87de-lineare-regression.html): Schritt-für-Schritt-Simulation am Foto des Taschenrechners, markierte Tasten, nachgebildete Displayanzeigen und Erklärungen (STAT-Modus, A+BX, A, B, r, Schätzwert ŷ); Übungsmodus zum Selbstfinden der Tasten
+
 ## Lizenz
 - Unterrichtsinhalte (Texte, Merksätze, Gestaltung): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
 - Programmcode (HTML/CSS/JavaScript): MIT
