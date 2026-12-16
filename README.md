@@ -19,6 +19,7 @@ Interaktive Simulationen für den Physikunterricht.
 
 ## Hilfreiches
 - [Lineare Regression mit dem Casio fx-87DE PLUS](Hilfreiches/casio-fx87de-lineare-regression.html): Schritt-für-Schritt-Simulation am Foto des Taschenrechners, markierte Tasten, nachgebildete Displayanzeigen und Erklärungen (STAT-Modus, A+BX, A, B, r, Schätzwert ŷ); Übungsmodus zum Selbstfinden der Tasten
+  - CASIO und fx-87DE PLUS sind Marken bzw. Designs der CASIO Computer Co., Ltd. Unabhängiges Unterrichtsmaterial ohne Verbindung zu Casio; Foto des Geräts: eigene Aufnahme. Die CC-BY-Lizenz gilt nicht für Marke und Gerätedesign.
 
 ## Lizenz
 - Unterrichtsinhalte (Texte, Merksätze, Gestaltung): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de)
