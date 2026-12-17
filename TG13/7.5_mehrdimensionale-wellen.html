@@ -32,6 +32,7 @@ header span{color:var(--muted);font-size:.9rem}
 .legend .sw{width:44px;height:12px;border-radius:3px;border:1px solid var(--line)}
 canvas{display:block;width:100%}
 #field{height:clamp(300px,58vh,640px);touch-action:none;cursor:crosshair;background:#3478b4}
+#pPlot{height:130px;border:1px solid var(--line);border-radius:8px;background:#fff}
 #cut{height:150px;border-top:1px solid var(--line)}
 #geo{height:clamp(320px,56vh,600px);touch-action:none;cursor:ns-resize}
 .cuthead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px 0;border-top:1px solid var(--line);font-size:.92rem;color:var(--muted)}
@@ -164,6 +165,9 @@ footer a{color:inherit}
     </dl>
     <div class="meter"><b id="rAm"></b></div>
     <div class="verdict" id="rV"></div>
+    <h2>Schwingung im Punkt P <small style="text-transform:none;letter-spacing:0">(y-t-Diagramm)</small></h2>
+    <canvas id="pPlot" aria-label="Auslenkung von P über der Zeit"></canvas>
+    <p class="hint" style="margin-top:4px">Grau: größtmögliche Amplitude 2·A (Bauchlinie). Ziehe P auf eine Knotenlinie: P bleibt fast in Ruhe.</p>
     <div class="law">
       <p><b style="color:var(--max)">Maximum</b> (Bauchlinie): <i class="v">Δs</i> = <i class="v">n</i>·<i class="v">λ</i>, <i class="v">Δφ</i> = <i class="v">n</i>·2π, <i class="v">n</i> = 0, 1, 2, …</p>
       <p><b style="color:var(--min)">Minimum</b> (Knotenlinie): <i class="v">Δs</i> = (2<i class="v">k</i> − 1)·<i class="v">λ</i>/2, <i class="v">Δφ</i> = (2<i class="v">k</i> − 1)·π, <i class="v">k</i> = 1, 2, 3, …</p>
@@ -351,6 +355,8 @@ function drawField(){
       ctx.strokeStyle="#7a4fa3";ctx.beginPath();ctx.moveTo(e2.x,e2.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
       label(ctx,"s₁",(e1.x+p.x)/2-10,(e1.y+p.y)/2,"#b45309","center",15);
       label(ctx,"s₂",(e2.x+p.x)/2+10,(e2.y+p.y)/2,"#5b3a7d","center",15);
+      const yv=pY(st.th),bh=yv*22;ctx.save();ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(p.x-24,p.y-46,10,92);ctx.strokeStyle="#111";ctx.lineWidth=1;ctx.strokeRect(p.x-24,p.y-46,10,92);
+      ctx.fillStyle="#f5c518";ctx.fillRect(p.x-24,Math.min(p.y,p.y-bh),10,Math.abs(bh));ctx.beginPath();ctx.moveTo(p.x-28,p.y);ctx.lineTo(p.x-10,p.y);ctx.stroke();ctx.restore();
       ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,9,0,TAU);ctx.fill();ctx.stroke();
       label(ctx,"P",p.x+14,p.y-14,"#111","left",16)}
     for(const [e,n] of [[e1,"E₁"],[e2,"E₂"]]){ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,6,0,TAU);ctx.fill();ctx.stroke();label(ctx,n,e.x,e.y+19,"#111","center",14)}
@@ -378,6 +384,7 @@ function drawCut(){
   for(const sg of [1,-1]){ctx.beginPath();env.forEach((a,i)=>{const y=yc-sg*a*A;i?ctx.lineTo(i/N*w,y):ctx.moveTo(i/N*w,y)});ctx.stroke()}
   ctx.restore();
   ctx.strokeStyle="#1f5fa8";ctx.lineWidth=2.5;ctx.beginPath();cur.forEach((v,i)=>{const y=yc-v*A;i?ctx.lineTo(i/N*w,y):ctx.moveTo(i/N*w,y)});ctx.stroke();
+  if(B.cut==="p"){const x=w/2+B.P.x*w/g.W,[v]=val(B.P.x);ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,yc-v*A,6,0,TAU);ctx.fill();ctx.stroke();label(ctx,"P",x+10,yc-v*A-10,"#111","left",12)}
   if(B.cut==="conn"){const sc=w/g.W;for(const [s,n] of [[g.src[0],"E₁"],[g.src[1],"E₂"]]){const x=w/2+s.x*sc;ctx.fillStyle="#111";ctx.beginPath();ctx.arc(x,yc,4,0,TAU);ctx.fill();label(ctx,n,x,h-10,"#111","center",12)}}
   label(ctx,B.cut==="conn"?"Zwischen E₁ und E₂: stehende Welle (Knoten im Abstand λ/2)":"Auslenkung längs der Parallelen durch P",8,12,"#566473","left",12,false);
   label(ctx,"– – Amplitude",w-8,12,"#566473","right",12,false);
@@ -407,6 +414,25 @@ function bPresetApply(){
   else{B.W=30;B.d=6;B.lam=1.5;B.P={x:4,y:-5};$("#bD").min=1;$("#bD").max=14;$("#bD").step=.1;$("#bLam").min=.6;$("#bLam").max=4;$("#bLam").step=.05;$("#bLam").value=B.lam}
   $("#bD").value=B.d;$("#bLamC").hidden=s;$("#bFC").hidden=!s;
 }
+// Amplitude und Auslenkung im Punkt P, genau wie im Wellenfeld berechnet
+function pGain(r,lam,damp){return damp?Math.min(1.6,Math.sqrt(1.5*lam/Math.max(r,lam*.3))):1}
+function pAmp(){const g=geom(),k=TAU/g.lam,P=st.b.P;let C=0,S=0,M=0;
+  for(const s of g.src){const r=Math.hypot(P.x-s.x,P.y-s.y),a=pGain(r,g.lam,g.damp);C+=a*Math.cos(k*r);S+=a*Math.sin(k*r);M+=a}
+  return {A:Math.hypot(C,S),Amax:M}}
+function pY(th){const g=geom(),k=TAU/g.lam,P=st.b.P,fr=g.lam*th/TAU;let v=0;
+  for(const s of g.src){const r=Math.hypot(P.x-s.x,P.y-s.y);if(r<fr)v+=pGain(r,g.lam,g.damp)*Math.sin(th-k*r)}return v}
+function drawPPlot(){
+  const cv=$("#pPlot"),{ctx,w,h}=setup(cv),yc=h/2,sy=(h/2-10)/2,N=Math.round(w),span=3*TAU,pa=pAmp();
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#cfd7df";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(w,yc);ctx.stroke();
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="#b8c2cc";for(const y of [yc-2*sy,yc+2*sy]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  ctx.strokeStyle="#d97706";for(const y of [yc-pa.A*sy,yc+pa.A*sy]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle="#1f5fa8";ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<=N;i++){const th=st.th-span+span*i/N,y=yc-(th>0?pY(th):0)*sy;i?ctx.lineTo(i,y):ctx.moveTo(i,y)}ctx.stroke();
+  const yn=yc-pY(st.th)*sy;ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(w-6,yn,5,0,TAU);ctx.fill();ctx.stroke();
+  label(ctx,"y",8,10,"#566473","left",12);label(ctx,"t",w-14,yc+10,"#566473","right",12);
+  label(ctx,"Amplitude in P: "+fmt(pa.A,2)+"·A",w-14,h-10,"#b45309","right",12);
+}
 function bUpdate(){
   const B=st.b,s1=Math.hypot(B.P.x+B.d/2,B.P.y),s2=Math.hypot(B.P.x-B.d/2,B.P.y),ds=s1-s2,q=ds/B.lam;
   $("#bDO").textContent=fmtLen(B.d);$("#bLamO").textContent=fmtLen(B.lam);
@@ -414,8 +440,8 @@ function bUpdate(){
   const L=v=>B.preset==="schall"?fmt(v,1)+" cm":fmt(v,2)+" cm";
   $("#rS1").textContent=L(s1);$("#rS2").textContent=L(s2);$("#rDs").textContent=L(ds);
   $("#rDsL").textContent=fmt(q,2)+" λ";$("#rDp").textContent=fmt(2*q,2)+" π";
-  const amp=Math.abs(Math.cos(Math.PI*q));  // gleiche Amplituden: A_P = 2A·|cos(π·Δs/λ)|
-  $("#rA").textContent=fmt(2*amp,2)+" · A";$("#rAm").style.width=(amp*100)+"%";
+  const pa=pAmp(),amp=pa.A/pa.Amax;  // ohne Abnahme: A_P = 2A·|cos(π·Δs/λ)|
+  $("#rA").textContent=fmt(pa.A,2)+" · A"+(pa.A<.15?" (fast Ruhe)":"");$("#rAm").style.width=(amp*100)+"%";
   const fi=Math.abs(q-Math.round(q)),fh=Math.abs(q-.5-Math.round(q-.5)),v=$("#rV");
   if(fi<.05){const n=Math.abs(Math.round(q));v.className="verdict max";v.textContent=`Maximum ${n}. Ordnung (n = ${n}): konstruktive Interferenz, Bauchlinie`}
   else if(fh<.05){const k=Math.round(Math.abs(q)+.5);v.className="verdict min";v.textContent=`Minimum (k = ${k}): destruktive Interferenz, Knotenlinie`}
@@ -552,7 +578,7 @@ $("#play").onclick=()=>{st.run=!st.run;$("#play").textContent=st.run?"⏸ Pause"
 $("#restart").onclick=()=>{st.th=0;st.run=true;$("#play").textContent="⏸ Pause";draw()};
 $("#speed").oninput=e=>st.speed=+e.target.value;
 $("#aLam").oninput=e=>{st.a.lam=+e.target.value;$("#aLamO").textContent=fmt(st.a.lam,2)+" cm";aRows();draw()};
-["#aMode","#aFront","#aRays","#bMode","#bMax","#bMin","#bP","#bDamp"].forEach(s=>$(s).addEventListener("change",()=>{legend();draw()}));
+["#aMode","#aFront","#aRays","#bMode","#bMax","#bMin","#bP","#bDamp"].forEach(s=>$(s).addEventListener("change",()=>{legend();if(st.tab==="b")bUpdate();draw()}));
 $("#aSnap").onchange=()=>{};
 $("#aExample").onclick=()=>{aExample();draw()};
 $("#aClear").onclick=()=>{st.a.pts=[];aRows();draw()};
@@ -599,7 +625,7 @@ $("#geo").addEventListener("pointermove",e=>{if(gDrag)geoD(e)});
 $("#geo").addEventListener("pointerup",()=>gDrag=false);$("#geo").addEventListener("pointercancel",()=>gDrag=false);
 
 /* ---------- Animation ---------- */
-function draw(){if(st.tab==="c"){drawGeo();return}drawField();if(st.tab==="b"&&$("#bCut").checked)drawCut()}
+function draw(){if(st.tab==="c"){drawGeo();return}drawField();if(st.tab==="b"){if($("#bCut").checked)drawCut();drawPPlot()}}
 let last=performance.now();
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(st.run&&st.tab!=="c"){st.th+=dt*st.speed*TAU*.8;
