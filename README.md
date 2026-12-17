@@ -10,6 +10,7 @@ Interaktive Simulationen für den Physikunterricht.
 ## TG13
 - [7.2 Überlagerung von Wellen](TG13/7.2_wellen-ueberlagerung.html): Überlagerung von Störungen (7.2.1) und stehende Welle (7.2.2)
 - [7.4 Eigenschwingungen: Randbedingung und Schwingungsform](TG13/7.4_eigenschwingungen-randbedingungen.html): stehende Wellen bei den Randbedingungen fest–fest, offen–offen und offen–fest (wie Skript 7.4, Fälle a–c); Harmonische wählbar, Knoten und Bäuche, Eigenfrequenzen f_k und Länge l in λ-Abschnitten, Druckamplitude für Orgelpfeifen, Formeln verdeckbar
+- [7.5 Mehrdimensionale Wellen: Kreiswellen und Interferenz](TG13/7.5_mehrdimensionale-wellen.html): Kreiswelle von oben (Wellenwanne) mit Wellenfronten, Wellennormalen und Phasenvergleich von Punkten (7.5.1); Interferenz zweier Kreiswellen als Momentbild, Amplitudenbild oder Interferenzmodell nach Pohl, Bauch- und Knotenlinien (konfokale Hyperbeln) mit Ordnungen, Messpunkt P mit s₁, s₂, Δs und Δφ, Schnittbild mit stehender Welle, Beispiel zwei Lautsprecher (7.5.2); Wellenlängenbestimmung im Interferenzfeld mit Empfänger auf einer Parallelen (Beispiel aus dem Skript und Zufallsaufgaben mit Prüfung)
 
 ## MPG
 ### Hydrostatik

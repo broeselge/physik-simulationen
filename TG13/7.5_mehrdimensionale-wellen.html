@@ -1,0 +1,640 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>7.5 Mehrdimensionale Wellen – Kreiswellen und Interferenz</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#fff; --ink:#17202a; --muted:#566473; --line:#cfd7df; --head:#e6eef7;
+  --blue:#1f5fa8; --red:#c0392b; --max:#e2402f; --min:#16a05a; --s1:#d97706; --s2:#7a4fa3;
+  --accent:#1d5a86; --accent-ink:#fff; --chip:#f2f5f8; --ok:#1e7d46; --bad:#b3261e;
+  --font-ui:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+.app{max-width:1400px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px}
+header h1{margin:0;font-size:1.4rem;line-height:1.2}
+header span{color:var(--muted);font-size:.9rem}
+.cases{display:flex;gap:8px;flex-wrap:wrap}
+.cases button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:700;min-height:44px}
+.cases button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cases small{font-weight:400;opacity:.85}
+.view{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media (max-width:960px){.view{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.stage{overflow:hidden;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;padding:10px 14px 8px;font-size:.92rem}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{display:inline-block;width:24px;height:4px;border-radius:2px}
+.legend i.v{display:inline;width:auto;height:auto;background:none;border-radius:0}
+.legend .dot{width:12px;height:12px;border-radius:50%}
+.legend .sw{width:44px;height:12px;border-radius:3px;border:1px solid var(--line)}
+canvas{display:block;width:100%}
+#field{height:clamp(300px,58vh,640px);touch-action:none;cursor:crosshair;background:#3478b4}
+#pPlot{height:130px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#cut{height:150px;border-top:1px solid var(--line)}
+#geo{height:clamp(320px,56vh,600px);touch-action:none;cursor:ns-resize}
+.cuthead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 14px 0;border-top:1px solid var(--line);font-size:.92rem;color:var(--muted)}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-top:1px solid var(--line)}
+.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:8px;font-weight:700;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);min-width:7em}
+.btn.small{min-height:40px;padding:6px 12px;font-weight:600}
+.transport label{display:flex;align-items:center;gap:8px;flex:1 1 200px}
+.transport input{flex:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.panel{padding:4px 16px 16px}
+.panel h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-bottom:10px}
+.ctl output{font-family:var(--font-num);font-size:.92rem}
+.ctl input,.ctl select{grid-column:1/-1;width:100%}
+input[type=range]{accent-color:var(--accent);height:28px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);min-height:44px}
+.checks{display:grid;gap:8px}
+.checks label{display:flex;align-items:center;gap:10px;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.res{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:1rem;align-items:baseline;margin:0}
+.res dt{color:var(--muted)} .res dd{margin:0;font-family:var(--font-num)}
+.verdict{margin-top:8px;padding:8px 10px;border-radius:8px;font-weight:700;background:var(--chip)}
+.verdict.max{background:rgba(226,64,47,.12);color:#9c2a1d}
+.verdict.min{background:rgba(22,160,90,.13);color:#11633a}
+.meter{height:12px;border-radius:6px;background:var(--chip);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.meter b{display:block;height:100%;background:var(--accent);width:0}
+.law{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:1rem}
+.law p{margin:4px 0}
+i.v{font-style:italic;font-family:"Cambria Math","Times New Roman",serif}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-top:1px solid var(--line);padding:5px 6px;text-align:center}
+th{background:var(--head);font-size:.85rem}
+td{font-family:var(--font-num)}
+td.nm{font-family:var(--font-ui);font-weight:700}
+.tablewrap{overflow-x:auto}
+.hint{color:var(--muted);font-size:.9rem;margin:6px 0}
+.box{padding:12px 16px;font-size:.98rem}
+.box h2{margin:0 0 6px;font-size:1.05rem}
+.box h3{margin:12px 0 4px;font-size:.98rem}
+.box ul,.box ol{margin:6px 0;padding-left:1.3em}
+.box li{margin:3px 0}
+.merk{border-left:4px solid var(--accent);background:var(--chip);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0}
+.calc{font-family:var(--font-num);font-size:.95rem;background:var(--chip);border-radius:8px;padding:8px 10px;line-height:1.7}
+.calc.blur{filter:blur(6px);cursor:pointer;user-select:none}
+.answer{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.answer input{font:inherit;font-family:var(--font-num);width:7em;padding:8px;border-radius:8px;border:1px solid var(--line);min-height:44px}
+#fb{margin-top:6px;font-weight:700}
+#fb.ok{color:var(--ok)} #fb.bad{color:var(--bad)}
+footer{color:var(--muted);font-size:.82rem}
+footer a{color:inherit}
+</style><script>/* Kompatibilitätsprüfung (ES5): zeigt auf zu alten Geräten einen Hinweis statt einer leeren Seite */(function(){var ok=true;try{new Function("var o={a:1};let {a}=o;const b=o?.x??a;return [...[b]].map(v=>v)")();if(typeof ResizeObserver==="undefined")ok=false}catch(e){ok=false}if(ok)return;function show(){var d=document.createElement("div");d.setAttribute("role","alert");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:99999;background:#b00020;color:#fff;padding:14px 18px;font:16px/1.4 system-ui,-apple-system,sans-serif;text-align:center";d.innerHTML="<strong>Bitte iPadOS aktualisieren.</strong> Diese Simulation braucht iPadOS/iOS 13.4 oder neuer bzw. einen aktuellen Browser. Auf diesem Gerät funktioniert sie nicht.";document.body.insertBefore(d,document.body.firstChild)}if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})();</script></head>
+<body><div class="app">
+<header>
+  <div><h1>Mehrdimensionale Wellen: Kreiswellen und Interferenz</h1><span>Physik TG13 · 7.5 Mehrdimensionale Wellen · Wellenwanne von oben betrachtet</span></div>
+</header>
+<div class="cases" role="tablist" aria-label="Teil">
+  <button role="tab" data-tab="a" aria-selected="true">a) Eine Kreiswelle <small>(7.5.1)</small></button>
+  <button role="tab" data-tab="b" aria-selected="false">b) Interferenz zweier Kreiswellen <small>(7.5.2)</small></button>
+  <button role="tab" data-tab="c" aria-selected="false">c) Wellenlänge bestimmen <small>(Interferenzfeld)</small></button>
+</div>
+
+<!-- ========== Wellenfeld (Teil a und b) ========== -->
+<div class="view" id="viewField">
+  <section class="card stage">
+    <div class="legend" id="legend"></div>
+    <canvas id="field" aria-label="Wellenfeld von oben"></canvas>
+    <div id="cutWrap">
+      <div class="cuthead"><strong style="color:var(--ink)">Schnitt</strong>
+        <label><input type="radio" name="cutl" value="conn" checked> entlang der Verbindungslinie E₁E₂</label>
+        <label><input type="radio" name="cutl" value="p"> parallel dazu durch P</label></div>
+      <canvas id="cut" aria-label="Schnittbild: Auslenkung entlang einer Linie"></canvas>
+    </div>
+    <div class="transport">
+      <button class="btn primary" id="play">⏸ Pause</button>
+      <button class="btn" id="restart" title="Wasser beruhigen und neu anregen">↺ Neu starten</button>
+      <label>Zeitlupe <input type="range" id="speed" min="0.1" max="2" step="0.05" value="1"></label>
+    </div>
+  </section>
+
+  <!-- Bedienfeld Teil a -->
+  <aside class="card panel" id="panelA">
+    <h2>Welle</h2>
+    <div class="ctl"><label for="aLam">Wellenlänge <i class="v">λ</i></label><output id="aLamO"></output><input type="range" id="aLam" min="0.8" max="4" step="0.05" value="2"></div>
+    <div class="ctl"><label for="aMode">Darstellung</label><span></span>
+      <select id="aMode"><option value="moment">Momentbild (Wasseroberfläche)</option><option value="pohl">nur Wellenfronten (Berge — / Täler - -)</option></select></div>
+    <div class="checks">
+      <label><input type="checkbox" id="aFront" checked> <span>Wellenfronten der Berge einzeichnen</span></label>
+      <label><input type="checkbox" id="aRays" checked> <span>Wellennormalen einzeichnen</span></label>
+      <label><input type="checkbox" id="aSnap" checked> <span>Punkte auf λ/4-Abstände einrasten</span></label>
+    </div>
+    <h2>Punkte vergleichen</h2>
+    <p class="hint">Tippe ins Wellenfeld, um bis zu 5 Punkte zu setzen. Punkte lassen sich verschieben. Verglichen wird immer mit dem ersten Punkt.</p>
+    <div class="btnrow"><button class="btn small" id="aExample">Beispiel wie im Skript</button><button class="btn small" id="aClear">Punkte löschen</button></div>
+    <div class="tablewrap" style="margin-top:10px"><table>
+      <thead><tr><th>Punkt</th><th><i class="v">r</i></th><th><i class="v">Δr</i></th><th><i class="v">Δφ</i></th><th>Phase</th></tr></thead>
+      <tbody id="aBody"></tbody></table></div>
+    <div class="law">
+      <p><i class="v">Δφ</i> = 2π · <i class="v">Δr</i> / <i class="v">λ</i></p>
+      <p class="hint" style="margin:0"><i class="v">r</i>: Abstand vom Erreger, <i class="v">Δr</i>: Abstandsunterschied zum ersten Punkt</p>
+    </div>
+  </aside>
+
+  <!-- Bedienfeld Teil b -->
+  <aside class="card panel" id="panelB" hidden>
+    <h2>Versuch</h2>
+    <div class="ctl"><label for="bPreset">Beispiel</label><span></span>
+      <select id="bPreset"><option value="wanne">Wellenwanne (zwei Tupfer)</option><option value="schall">Zwei Lautsprecher (Skript: d = 50 cm, f = 2 kHz)</option></select></div>
+    <div class="ctl"><label for="bD">Erregerabstand <i class="v">d</i></label><output id="bDO"></output><input type="range" id="bD"></div>
+    <div class="ctl" id="bLamC"><label for="bLam">Wellenlänge <i class="v">λ</i></label><output id="bLamO"></output><input type="range" id="bLam"></div>
+    <div class="ctl" id="bFC" hidden><label for="bF">Frequenz <i class="v">f</i> (c = 343 m/s)</label><output id="bFO"></output><input type="range" id="bF" min="500" max="5000" step="50" value="2000"></div>
+    <div class="ctl"><label for="bMode">Darstellung</label><span></span>
+      <select id="bMode"><option value="moment">Momentbild (Wasseroberfläche)</option><option value="amp">Amplitude (Stärke der Erregung)</option><option value="pohl">Interferenzmodell nach Pohl (Berge — / Täler - -)</option></select></div>
+    <div class="checks">
+      <label><input type="checkbox" id="bMax"> <span>Bauchlinien (Maxima) mit Ordnung <i class="v">n</i></span></label>
+      <label><input type="checkbox" id="bMin"> <span>Knotenlinien (Minima) mit Nummer <i class="v">k</i></span></label>
+      <label><input type="checkbox" id="bP" checked> <span>Messpunkt P mit Wegen <i class="v">s</i>₁ und <i class="v">s</i>₂</span></label>
+      <label><input type="checkbox" id="bCut" checked> <span>Schnittbild unter dem Wellenfeld</span></label>
+      <label><input type="checkbox" id="bDamp"> <span>Amplitude nimmt nach außen ab</span></label>
+    </div>
+    <h2>Messpunkt P <small style="text-transform:none;letter-spacing:0">(ins Feld tippen oder ziehen)</small></h2>
+    <dl class="res">
+      <dt><i class="v">s</i>₁ = |E₁P|</dt><dd id="rS1"></dd>
+      <dt><i class="v">s</i>₂ = |E₂P|</dt><dd id="rS2"></dd>
+      <dt>Gangunterschied <i class="v">Δs</i></dt><dd id="rDs"></dd>
+      <dt><i class="v">Δs</i> in <i class="v">λ</i></dt><dd id="rDsL"></dd>
+      <dt>Phasendifferenz <i class="v">Δφ</i></dt><dd id="rDp"></dd>
+      <dt>Amplitude in P</dt><dd id="rA"></dd>
+    </dl>
+    <div class="meter"><b id="rAm"></b></div>
+    <div class="verdict" id="rV"></div>
+    <h2>Schwingung im Punkt P <small style="text-transform:none;letter-spacing:0">(y-t-Diagramm)</small></h2>
+    <canvas id="pPlot" aria-label="Auslenkung von P über der Zeit"></canvas>
+    <p class="hint" style="margin-top:4px">Grau: größtmögliche Amplitude 2·A (Bauchlinie). Ziehe P auf eine Knotenlinie: P bleibt fast in Ruhe.</p>
+    <div class="law">
+      <p><b style="color:var(--max)">Maximum</b> (Bauchlinie): <i class="v">Δs</i> = <i class="v">n</i>·<i class="v">λ</i>, <i class="v">Δφ</i> = <i class="v">n</i>·2π, <i class="v">n</i> = 0, 1, 2, …</p>
+      <p><b style="color:var(--min)">Minimum</b> (Knotenlinie): <i class="v">Δs</i> = (2<i class="v">k</i> − 1)·<i class="v">λ</i>/2, <i class="v">Δφ</i> = (2<i class="v">k</i> − 1)·π, <i class="v">k</i> = 1, 2, 3, …</p>
+      <p class="hint" style="margin:0" id="bCount"></p>
+    </div>
+  </aside>
+</div>
+
+<!-- ========== Teil c: Wellenlängenbestimmung ========== -->
+<div class="view" id="viewGeo" hidden>
+  <section class="card stage">
+    <div class="legend">
+      <span><i style="background:var(--s1)"></i><span>Weg <i class="v">s</i>₁ von Q₁</span></span>
+      <span><i style="background:var(--s2)"></i><span>Weg <i class="v">s</i>₂ von Q₂</span></span>
+      <span><i style="background:var(--accent)"></i>Anzeige des Empfängers längs r</span>
+      <span style="color:var(--muted)">waagrecht nicht maßstabsgetreu</span>
+    </div>
+    <canvas id="geo" aria-label="Skizze: zwei Quellen, Empfänger auf der Geraden r"></canvas>
+    <div class="transport">
+      <label>Empfänger Z verschieben <input type="range" id="cD"></label>
+      <output id="cDO" style="font-family:var(--font-num)"></output>
+    </div>
+  </section>
+  <aside class="card panel">
+    <h2>Aufgabe</h2>
+    <div class="ctl"><label for="cTask">Versuch</label><span></span>
+      <select id="cTask"><option value="b2">Beispiel aus dem Skript (Wellenwanne)</option><option value="wanne">Neue Aufgabe: Wellenwanne</option><option value="schall">Neue Aufgabe: zwei Lautsprecher</option></select></div>
+    <dl class="res" id="cGiven"></dl>
+    <p class="hint" id="cTaskText"></p>
+    <div class="checks">
+      <label><input type="checkbox" id="cCurve" checked> <span>Verlauf der Empfänger-Anzeige längs r zeigen</span></label>
+      <label><input type="checkbox" id="cNodes"> <span>Knotenlinien auf r markieren</span></label>
+    </div>
+    <h2>Messung</h2>
+    <dl class="res">
+      <dt>Abstand <i class="v">d</i> = |MZ|</dt><dd id="cDd"></dd>
+      <dt>Empfänger-Anzeige</dt><dd id="cAmp"></dd>
+    </dl>
+    <div class="meter"><b id="cAm"></b></div>
+    <h2>Rechnung</h2>
+    <div class="calc blur" id="calc" title="Antippen, um den Rechenweg zu zeigen"></div>
+    <p class="hint" id="calcHint">Rechenweg verdeckt: erst selbst rechnen, dann antippen.</p>
+    <div class="answer"><label for="cAns">Dein Ergebnis <i class="v">λ</i> =</label><input id="cAns" inputmode="decimal" autocomplete="off"><span>cm</span><button class="btn small" id="cCheck">Prüfen</button></div>
+    <div id="fb" aria-live="polite"></div>
+  </aside>
+</div>
+
+<section class="card box" id="info"></section>
+
+<footer>Inhalte: <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a> · Code: MIT · <a href="../index.html">alle Simulationen</a></footer>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const TAU=2*Math.PI;
+const fmt=(x,n=1)=>(Math.abs(x)<0.5*Math.pow(10,-n)?0:x).toFixed(n).replace(".",",").replace("-","−");
+const C_SOUND=34300; // cm/s
+
+/* ---------- Zustand ---------- */
+const st={tab:"a",run:true,speed:1,th:0,
+  a:{W:30,lam:2,pts:[],drag:-1},
+  b:{preset:"wanne",W:30,d:6,lam:1.5,f:2000,P:{x:4,y:-5},cut:"conn",drag:false},
+  c:{task:"b2",l:4,a:150,lam:0.8518,f:0,d:3}};
+
+/* ---------- Farbtabellen ---------- */
+function lut(stops){const t=new Uint8ClampedArray(256*3);
+  for(let i=0;i<256;i++){const u=i/255*(stops.length-1),k=Math.min(stops.length-2,Math.floor(u)),f=u-k;
+    for(let c=0;c<3;c++)t[i*3+c]=stops[k][c]+(stops[k+1][c]-stops[k][c])*f}return t}
+const LUT_M=lut([[6,30,62],[38,98,160],[92,158,210],[228,243,255]]);   // Tal dunkel, Berg hell
+const LUT_A=lut([[8,14,24],[40,70,110],[120,170,215],[250,252,255]]);  // keine Erregung dunkel
+
+/* ---------- Canvas-Hilfen ---------- */
+function setup(cv){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const ctx=cv.getContext("2d");ctx.setTransform(d,0,0,d,0,0);
+  return {ctx,w:r.width,h:r.height};
+}
+function label(ctx,txt,x,y,col,align="center",size=14,bold=true){
+  ctx.save();ctx.font=(bold?"700 ":"")+size+"px "+getComputedStyle(document.body).fontFamily;
+  ctx.textAlign=align;ctx.textBaseline="middle";ctx.lineJoin="round";
+  ctx.lineWidth=4;ctx.strokeStyle="rgba(255,255,255,.92)";ctx.strokeText(txt,x,y);
+  ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore();
+}
+function arrow(ctx,x0,y0,x1,y1,col,w=2){
+  const a=Math.atan2(y1-y0,x1-x0);ctx.save();ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=w;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-10*Math.cos(a-.4),y1-10*Math.sin(a-.4));ctx.lineTo(x1-10*Math.cos(a+.4),y1-10*Math.sin(a+.4));ctx.closePath();ctx.fill();ctx.restore();
+}
+
+/* ---------- Wellenfeld ---------- */
+// Jeder Erreger: y_i(r,t) = g(r)·sin(ωt − k·r) für r < c·t (Welle startet bei t = 0 aus der Ruhe).
+// Ausgerechnet als sin(ωt)·cos(kr) − cos(ωt)·sin(kr); cos(kr), sin(kr) werden je Gitterpunkt vorab berechnet.
+const off=document.createElement("canvas");
+let F={key:""};
+function geom(){
+  if(st.tab==="a")return {W:st.a.W,lam:st.a.lam,src:[{x:0,y:0}],damp:true};
+  const b=st.b;return {W:b.W,lam:b.lam,src:[{x:-b.d/2,y:0},{x:b.d/2,y:0}],damp:$("#bDamp").checked};
+}
+function prepare(g,w,h){
+  const GW=Math.max(120,Math.min(380,Math.round(w/2.4))),GH=Math.max(60,Math.round(GW*h/w));
+  const key=[GW,GH,g.W,g.lam,g.damp,g.src.map(s=>s.x+","+s.y).join(";")].join("|");
+  if(F.key===key)return F;
+  const H=g.W*h/w,n=GW*GH,k=TAU/g.lam,S=[];
+  for(const s of g.src){const R=new Float32Array(n),Co=new Float32Array(n),Si=new Float32Array(n);
+    for(let j=0;j<GH;j++){const y=(j+.5)/GH*H-H/2;
+      for(let i=0;i<GW;i++){const x=(i+.5)/GW*g.W-g.W/2,r=Math.hypot(x-s.x,y-s.y),p=j*GW+i;
+        const a=g.damp?Math.min(1.6,Math.sqrt(1.5*g.lam/Math.max(r,g.lam*.3))):1;
+        R[p]=r;Co[p]=a*Math.cos(k*r);Si[p]=a*Math.sin(k*r)}}
+    S.push({R,Co,Si})}
+  off.width=GW;off.height=GH;
+  F={key,GW,GH,n,S,img:off.getContext("2d").createImageData(GW,GH)};return F;
+}
+function frontR(g){return g.lam*st.th/TAU}
+function drawFieldPixels(ctx,w,h,g,mode){
+  const P=prepare(g,w,h),d=P.img.data,sn=Math.sin(st.th),cs=Math.cos(st.th),fr=frontR(g),ns=g.src.length;
+  for(let p=0;p<P.n;p++){
+    let v=0,C=0,S=0;
+    for(let q=0;q<ns;q++){const s=P.S[q];if(s.R[p]<fr){v+=sn*s.Co[p]-cs*s.Si[p];C+=s.Co[p];S+=s.Si[p]}}
+    let idx,L;
+    if(mode==="amp"){idx=Math.min(255,Math.round(Math.hypot(C,S)/ns*255));L=LUT_A}
+    else{idx=Math.max(0,Math.min(255,Math.round((v/ns*.5+.5)*255)));L=LUT_M}
+    const o=p*4;d[o]=L[idx*3];d[o+1]=L[idx*3+1];d[o+2]=L[idx*3+2];d[o+3]=255}
+  off.getContext("2d").putImageData(P.img,0,0);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,w,h);
+}
+// Wellenfronten wie beim Interferenzmodell nach Pohl: Berge durchgezogen, Täler gestrichelt
+function drawFronts(ctx,T,g,crests,troughs,colC,colT,lw){
+  const fr=frontR(g),maxR=Math.hypot(g.W,g.W)*1.2;
+  for(const s of g.src){const c=T(s.x,s.y);
+    const draw=(off,dash,col,lwi)=>{ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lwi;ctx.setLineDash(dash);
+      let r0=((st.th/TAU+off)%1+1)%1*g.lam;
+      for(let r=r0;r<Math.min(fr,maxR);r+=g.lam){if(r<=0)continue;ctx.beginPath();ctx.arc(c.x,c.y,r*T.sc,0,TAU);ctx.stroke()}
+      ctx.restore()};
+    if(crests)draw(-.25,[],colC,lw);
+    if(troughs)draw(.25,[7,6],colT,lw*.8);
+  }
+}
+// konfokale Hyperbeln r1 − r2 = D (Brennpunkte bei ±d/2)
+function hyperbola(ctx,T,d,D,H){
+  ctx.beginPath();
+  if(Math.abs(D)<1e-9){const a=T(0,-H),b=T(0,H);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);return}
+  const a=Math.abs(D)/2,c=d/2,b=Math.sqrt(Math.max(1e-9,c*c-a*a)),sg=Math.sign(D),tm=Math.asinh(H/b);
+  for(let i=0;i<=160;i++){const t=-tm+2*tm*i/160,p=T(sg*a*Math.cosh(t),b*Math.sinh(t));i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}
+}
+function hypX(d,D,y){if(Math.abs(D)<1e-9)return 0;const a=Math.abs(D)/2,c=d/2,b=Math.sqrt(Math.max(1e-9,c*c-a*a));return Math.sign(D)*a*Math.sqrt(1+y*y/(b*b))}
+
+function drawField(){
+  const cv=$("#field"),{ctx,w,h}=setup(cv),g=geom(),sc=w/g.W,H=g.W*h/w;
+  const T=(x,y)=>({x:w/2+x*sc,y:h/2+y*sc});T.sc=sc;
+  const mode=st.tab==="a"?$("#aMode").value:$("#bMode").value;
+  if(mode==="pohl"){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);drawFronts(ctx,T,g,true,true,"#17202a","#6b7785",2)}
+  else drawFieldPixels(ctx,w,h,g,mode);
+
+  if(st.tab==="a"){
+    const A=st.a,c=T(0,0);
+    if(mode==="moment"&&$("#aFront").checked)drawFronts(ctx,T,g,true,false,"rgba(255,255,255,.85)","",1.6);
+    if($("#aRays").checked){const fr=Math.min(frontR(g),g.W);
+      for(let i=0;i<8;i++){const an=i*TAU/8+TAU/16,R=Math.min(fr,H*.48)-g.lam*.2;if(R<g.lam)break;
+        arrow(ctx,c.x,c.y,c.x+R*sc*Math.cos(an),c.y+R*sc*Math.sin(an),"#e2402f",2)}
+      A.pts.forEach(p=>{const q=T(p.x,p.y);ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle="rgba(226,64,47,.9)";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.restore()})}
+    ctx.fillStyle="#111";ctx.beginPath();ctx.arc(c.x,c.y,6,0,TAU);ctx.fill();
+    label(ctx,"Erreger",c.x,c.y+18,"#111","center",13);
+    A.pts.forEach(p=>{const q=T(p.x,p.y);ctx.fillStyle=p.col;ctx.strokeStyle="#fff";ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.arc(q.x,q.y,8,0,TAU);ctx.fill();ctx.stroke();label(ctx,p.name,q.x+13,q.y-13,p.col,"left",15)});
+  } else {
+    const B=st.b,d=B.d;
+    const dark=mode!=="pohl";
+    if($("#bMin").checked){
+      for(let k=1;(2*k-1)*B.lam/2<d;k++)for(const sg of [-1,1]){const D=sg*(2*k-1)*B.lam/2;
+        ctx.save();ctx.strokeStyle="#16a05a";ctx.lineWidth=3;ctx.setLineDash([9,6]);if(dark){ctx.shadowColor="#fff";ctx.shadowBlur=3}
+        hyperbola(ctx,T,d,D,H);ctx.stroke();ctx.restore();
+        const y=-H/2+H*.05,p=T(hypX(d,D,y),y);if(p.x>10&&p.x<w-10)label(ctx,"k="+k,p.x,p.y+2,"#11633a","center",13)}}
+    if($("#bMax").checked){
+      for(let n=0;n*B.lam<d;n++)for(const sg of (n?[-1,1]:[1])){const D=sg*n*B.lam;
+        ctx.save();ctx.strokeStyle="#e2402f";ctx.lineWidth=3;if(dark){ctx.shadowColor="#fff";ctx.shadowBlur=3}
+        hyperbola(ctx,T,d,D,H);ctx.stroke();ctx.restore();
+        const y=H/2-H*.13,p=T(hypX(d,D,y),y);if(p.x>10&&p.x<w-10)label(ctx,"n="+n,p.x,p.y-2,"#9c2a1d","center",13)}}
+    if($("#bCut").checked){const yl=B.cut==="p"?B.P.y:0,a=T(0,yl);ctx.save();ctx.strokeStyle="#f5c518";ctx.lineWidth=2;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(0,a.y);ctx.lineTo(w,a.y);ctx.stroke();ctx.restore()}
+    const e1=T(-d/2,0),e2=T(d/2,0);
+    if($("#bP").checked){const p=T(B.P.x,B.P.y);
+      ctx.save();ctx.lineWidth=2.5;ctx.strokeStyle="#d97706";ctx.beginPath();ctx.moveTo(e1.x,e1.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+      ctx.strokeStyle="#7a4fa3";ctx.beginPath();ctx.moveTo(e2.x,e2.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.restore();
+      label(ctx,"s₁",(e1.x+p.x)/2-10,(e1.y+p.y)/2,"#b45309","center",15);
+      label(ctx,"s₂",(e2.x+p.x)/2+10,(e2.y+p.y)/2,"#5b3a7d","center",15);
+      const yv=pY(st.th),bh=yv*22;ctx.save();ctx.fillStyle="rgba(255,255,255,.9)";ctx.fillRect(p.x-24,p.y-46,10,92);ctx.strokeStyle="#111";ctx.lineWidth=1;ctx.strokeRect(p.x-24,p.y-46,10,92);
+      ctx.fillStyle="#f5c518";ctx.fillRect(p.x-24,Math.min(p.y,p.y-bh),10,Math.abs(bh));ctx.beginPath();ctx.moveTo(p.x-28,p.y);ctx.lineTo(p.x-10,p.y);ctx.stroke();ctx.restore();
+      ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,9,0,TAU);ctx.fill();ctx.stroke();
+      label(ctx,"P",p.x+14,p.y-14,"#111","left",16)}
+    for(const [e,n] of [[e1,"E₁"],[e2,"E₂"]]){ctx.fillStyle="#111";ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(e.x,e.y,6,0,TAU);ctx.fill();ctx.stroke();label(ctx,n,e.x,e.y+19,"#111","center",14)}
+    label(ctx,"d = "+fmtLen(d),(e1.x+e2.x)/2,e1.y-16,"#111","center",13,false);
+  }
+  // Maßstab
+  const u=niceLen(g.W/6),x0=w-14-u*sc,y0=h-14;
+  ctx.save();ctx.strokeStyle=mode==="pohl"?"#111":"#fff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+u*sc,y0);ctx.stroke();ctx.restore();
+  label(ctx,fmtLen(u),x0+u*sc/2,y0-12,"#111","center",12);
+}
+function niceLen(x){const e=Math.pow(10,Math.floor(Math.log10(x))),m=x/e;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*e}
+function fmtLen(cm){if(st.tab==="b"&&st.b.preset==="schall"||cm>=100&&st.tab!=="c")return fmt(cm/100,2)+" m";return fmt(cm,cm<10?2:1)+" cm"}
+const fmtCm=(x,n=2)=>fmt(x,n)+" cm";
+
+/* ---------- Schnittbild (Teil b) ---------- */
+function drawCut(){
+  const cv=$("#cut"),{ctx,w,h}=setup(cv),g=geom(),B=st.b,yl=B.cut==="p"?B.P.y:0,k=TAU/g.lam,fr=frontR(g);
+  ctx.clearRect(0,0,w,h);const yc=h/2,A=(h/2-14)/2,N=Math.round(w);
+  ctx.strokeStyle="#cfd7df";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(w,yc);ctx.stroke();
+  const val=x=>{let v=0,C=0,S=0;for(const s of g.src){const r=Math.hypot(x-s.x,yl-s.y);
+    const a=g.damp?Math.min(1.6,Math.sqrt(1.5*g.lam/Math.max(r,g.lam*.3))):1;
+    C+=a*Math.cos(k*r);S+=a*Math.sin(k*r);if(r<fr)v+=a*Math.sin(st.th-k*r)}return [v,Math.hypot(C,S)]};
+  const env=[],cur=[];for(let i=0;i<=N;i++){const x=(i/N-.5)*g.W,[v,a]=val(x);cur.push(v);env.push(a)}
+  ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle="#8a96a3";ctx.lineWidth=1.5;
+  for(const sg of [1,-1]){ctx.beginPath();env.forEach((a,i)=>{const y=yc-sg*a*A;i?ctx.lineTo(i/N*w,y):ctx.moveTo(i/N*w,y)});ctx.stroke()}
+  ctx.restore();
+  ctx.strokeStyle="#1f5fa8";ctx.lineWidth=2.5;ctx.beginPath();cur.forEach((v,i)=>{const y=yc-v*A;i?ctx.lineTo(i/N*w,y):ctx.moveTo(i/N*w,y)});ctx.stroke();
+  if(B.cut==="p"){const x=w/2+B.P.x*w/g.W,[v]=val(B.P.x);ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,yc-v*A,6,0,TAU);ctx.fill();ctx.stroke();label(ctx,"P",x+10,yc-v*A-10,"#111","left",12)}
+  if(B.cut==="conn"){const sc=w/g.W;for(const [s,n] of [[g.src[0],"E₁"],[g.src[1],"E₂"]]){const x=w/2+s.x*sc;ctx.fillStyle="#111";ctx.beginPath();ctx.arc(x,yc,4,0,TAU);ctx.fill();label(ctx,n,x,h-10,"#111","center",12)}}
+  label(ctx,B.cut==="conn"?"Zwischen E₁ und E₂: stehende Welle (Knoten im Abstand λ/2)":"Auslenkung längs der Parallelen durch P",8,12,"#566473","left",12,false);
+  label(ctx,"– – Amplitude",w-8,12,"#566473","right",12,false);
+}
+
+/* ---------- Teil a: Punkte ---------- */
+const PCOL=["#e2402f","#1f5fa8","#16a05a","#b86e00","#7a4fa3"];
+function aRows(){
+  const A=st.a,tb=$("#aBody");tb.innerHTML="";
+  if(!A.pts.length){tb.innerHTML='<tr><td colspan="5" class="nm" style="font-weight:400;color:var(--muted)">noch keine Punkte gesetzt</td></tr>';return}
+  const r0=Math.hypot(A.pts[0].x,A.pts[0].y);
+  A.pts.forEach((p,i)=>{const r=Math.hypot(p.x,p.y),dr=r-r0,q=dr/A.lam,ph=2*q;
+    let rel="Bezug";if(i){const fi=Math.abs(q-Math.round(q)),fh=Math.abs(q-.5-Math.round(q-.5));
+      rel=fi<.03?"in Phase":fh<.03?"gegenphasig":"verschoben"}
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="nm" style="color:${p.col}">${p.name}</td><td>${fmt(r/A.lam,2)} λ</td><td>${i?fmt(dr/A.lam,2)+" λ":"–"}</td><td>${i?fmt(ph,2)+" π":"–"}</td><td class="nm" style="font-weight:600">${rel}</td>`;
+    tb.appendChild(tr)});
+}
+function snapPt(x,y){if(!$("#aSnap").checked)return {x,y};const r=Math.hypot(x,y),q=st.a.lam/4,rs=Math.max(q,Math.round(r/q)*q),an=Math.atan2(y,x);return {x:rs*Math.cos(an),y:rs*Math.sin(an)}}
+function aExample(){const L=st.a.lam,P=(name,r,deg,i)=>({name,x:r*L*Math.cos(deg*Math.PI/180),y:r*L*Math.sin(deg*Math.PI/180),col:PCOL[i]});
+  st.a.pts=[P("P₁",2,-20,0),P("P₂",2,40,1),P("Q₁",2.5,-60,2),P("Q₂",2.5,100,3),P("R₁",3,-35,4)];aRows()}
+
+/* ---------- Teil b: Anzeige ---------- */
+function bPresetApply(){
+  const B=st.b,s=B.preset==="schall";
+  if(s){B.W=400;B.d=50;B.f=2000;B.lam=C_SOUND/B.f;B.P={x:60,y:-65};$("#bD").min=10;$("#bD").max=150;$("#bD").step=1;$("#bF").value=2000}
+  else{B.W=30;B.d=6;B.lam=1.5;B.P={x:4,y:-5};$("#bD").min=1;$("#bD").max=14;$("#bD").step=.1;$("#bLam").min=.6;$("#bLam").max=4;$("#bLam").step=.05;$("#bLam").value=B.lam}
+  $("#bD").value=B.d;$("#bLamC").hidden=s;$("#bFC").hidden=!s;
+}
+// Amplitude und Auslenkung im Punkt P, genau wie im Wellenfeld berechnet
+function pGain(r,lam,damp){return damp?Math.min(1.6,Math.sqrt(1.5*lam/Math.max(r,lam*.3))):1}
+function pAmp(){const g=geom(),k=TAU/g.lam,P=st.b.P;let C=0,S=0,M=0;
+  for(const s of g.src){const r=Math.hypot(P.x-s.x,P.y-s.y),a=pGain(r,g.lam,g.damp);C+=a*Math.cos(k*r);S+=a*Math.sin(k*r);M+=a}
+  return {A:Math.hypot(C,S),Amax:M}}
+function pY(th){const g=geom(),k=TAU/g.lam,P=st.b.P,fr=g.lam*th/TAU;let v=0;
+  for(const s of g.src){const r=Math.hypot(P.x-s.x,P.y-s.y);if(r<fr)v+=pGain(r,g.lam,g.damp)*Math.sin(th-k*r)}return v}
+function drawPPlot(){
+  const cv=$("#pPlot"),{ctx,w,h}=setup(cv),yc=h/2,sy=(h/2-10)/2,N=Math.round(w),span=3*TAU,pa=pAmp();
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#cfd7df";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,yc);ctx.lineTo(w,yc);ctx.stroke();
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="#b8c2cc";for(const y of [yc-2*sy,yc+2*sy]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+  ctx.strokeStyle="#d97706";for(const y of [yc-pa.A*sy,yc+pa.A*sy]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle="#1f5fa8";ctx.lineWidth=2.5;ctx.beginPath();
+  for(let i=0;i<=N;i++){const th=st.th-span+span*i/N,y=yc-(th>0?pY(th):0)*sy;i?ctx.lineTo(i,y):ctx.moveTo(i,y)}ctx.stroke();
+  const yn=yc-pY(st.th)*sy;ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(w-6,yn,5,0,TAU);ctx.fill();ctx.stroke();
+  label(ctx,"y",8,10,"#566473","left",12);label(ctx,"t",w-14,yc+10,"#566473","right",12);
+  label(ctx,"Amplitude in P: "+fmt(pa.A,2)+"·A",w-14,h-10,"#b45309","right",12);
+}
+function bUpdate(){
+  const B=st.b,s1=Math.hypot(B.P.x+B.d/2,B.P.y),s2=Math.hypot(B.P.x-B.d/2,B.P.y),ds=s1-s2,q=ds/B.lam;
+  $("#bDO").textContent=fmtLen(B.d);$("#bLamO").textContent=fmtLen(B.lam);
+  $("#bFO").textContent=fmt(B.f/1000,2)+" kHz → λ = "+fmt(B.lam,1)+" cm";
+  const L=v=>B.preset==="schall"?fmt(v,1)+" cm":fmt(v,2)+" cm";
+  $("#rS1").textContent=L(s1);$("#rS2").textContent=L(s2);$("#rDs").textContent=L(ds);
+  $("#rDsL").textContent=fmt(q,2)+" λ";$("#rDp").textContent=fmt(2*q,2)+" π";
+  const pa=pAmp(),amp=pa.A/pa.Amax;  // ohne Abnahme: A_P = 2A·|cos(π·Δs/λ)|
+  $("#rA").textContent=fmt(pa.A,2)+" · A"+(pa.A<.15?" (fast Ruhe)":"");$("#rAm").style.width=(amp*100)+"%";
+  const fi=Math.abs(q-Math.round(q)),fh=Math.abs(q-.5-Math.round(q-.5)),v=$("#rV");
+  if(fi<.05){const n=Math.abs(Math.round(q));v.className="verdict max";v.textContent=`Maximum ${n}. Ordnung (n = ${n}): konstruktive Interferenz, Bauchlinie`}
+  else if(fh<.05){const k=Math.round(Math.abs(q)+.5);v.className="verdict min";v.textContent=`Minimum (k = ${k}): destruktive Interferenz, Knotenlinie`}
+  else{v.className="verdict";v.textContent="zwischen Bauch- und Knotenlinie: teilweise Verstärkung"}
+  const nmax=Math.ceil(B.d/B.lam)-1,kmax=Math.ceil(B.d/B.lam+.5)-1;
+  $("#bCount").textContent=`Bei d = ${fmtLen(B.d)} und λ = ${fmtLen(B.lam)} (d/λ = ${fmt(B.d/B.lam,2)}): ${2*nmax+1} Bauchlinien (n = 0 bis ${nmax}) und ${2*kmax} Knotenlinien.`;
+}
+
+/* ---------- Teil c: Wellenlängenbestimmung ---------- */
+function cS(d){const C=st.c;return [Math.hypot(C.a,d+C.l),Math.hypot(C.a,d-C.l)]}
+function cDmin(){const C=st.c;let lo=0,hi=C.a*3;for(let i=0;i<80;i++){const m=(lo+hi)/2,[s1,s2]=cS(m);(s1-s2<C.lam/2)?lo=m:hi=m}return lo}
+function cNew(){
+  const C=st.c,R=(a,b,s)=>a+Math.round(Math.random()*(b-a)/s)*s,pick=a=>a[Math.floor(Math.random()*a.length)];
+  if(C.task==="b2"){C.l=4;C.a=150;C.lam=0.8518;C.f=0}
+  else if(C.task==="wanne"){C.l=pick([2,2.5,3,4,5]);C.a=pick([50,60,80,100,120]);C.lam=R(.6,1.6,.01);C.f=0}
+  else{C.l=pick([20,25,30]);C.a=pick([200,250,300,400]);C.f=R(1500,3500,100);C.lam=C_SOUND/C.f}
+  const dm=cDmin();C.Y=Math.ceil(Math.max(2.6*dm,C.l*2.4));
+  const st0=C.task==="schall"?.5:.05;$("#cD").min=-C.Y;$("#cD").max=C.Y;$("#cD").step=st0;
+  C.d=Math.round(dm*.35/st0)*st0;$("#cD").value=C.d;
+  const sch=C.task==="schall";
+  $("#cGiven").innerHTML=`<dt>Quellenabstand 2<i class="v">l</i></dt><dd>${fmtCm(2*C.l,sch?0:1)}</dd><dt>Abstand <i class="v">a</i> (q bis r)</dt><dd>${fmt(C.a/100,2)} m</dd>`+(sch?`<dt>Frequenz <i class="v">f</i></dt><dd>${C.f} Hz</dd>`:"");
+  $("#cTaskText").innerHTML=(C.task==="b2"?"Wie Beispiel B2 im Skript: ":"")+
+    "Verschiebe den Empfänger Z von M aus längs r, bis er zum ersten Mal (fast) nichts mehr anzeigt: Z liegt dann auf der ersten Knotenlinie. Lies <i class=\"v\">d</i> ab und berechne mit dem Satz des Pythagoras <i class=\"v\">s</i>₁, <i class=\"v\">s</i>₂ und daraus <i class=\"v\">λ</i>."+(sch?" Zusatz: Berechne die Schallgeschwindigkeit <i class=\"v\">c</i> = <i class=\"v\">λ</i>·<i class=\"v\">f</i>.":"");
+  $("#cAns").value="";$("#fb").textContent="";$("#fb").className="";
+  $("#calc").classList.add("blur");$("#calcHint").hidden=false;
+  cUpdate();
+}
+function cUpdate(){
+  const C=st.c,[s1,s2]=cS(C.d),ds=s1-s2,amp=Math.abs(Math.cos(Math.PI*ds/C.lam)),n=C.task==="schall"?1:2;
+  $("#cDO").textContent="d = "+fmtCm(C.d,n===1?1:2);$("#cDd").textContent=fmtCm(C.d,n===1?1:2);
+  $("#cAmp").textContent=Math.round(amp*100)+" %";$("#cAm").style.width=(amp*100)+"%";
+  const L=C.l,a=C.a,f=x=>fmt(x,n);
+  $("#calc").innerHTML=
+    `s₁ = √(a² + (d + l)²) = √(${f(a)}² + ${f(C.d+L)}²) cm = ${fmt(s1,n+1)} cm<br>`+
+    `s₂ = √(a² + (d − l)²) = √(${f(a)}² + ${f(C.d-L)}²) cm = ${fmt(s2,n+1)} cm<br>`+
+    `Δs = s₁ − s₂ = ${fmt(ds,n+1)} cm<br>`+
+    `erste Knotenlinie: Δs = λ/2 ⇒ λ = 2·Δs = <b>${fmt(2*ds,n)} cm</b>`+
+    (C.task==="schall"?`<br>c = λ·f = ${fmt(2*ds/100,4)} m · ${C.f} Hz = <b>${fmt(2*ds/100*C.f,0)} m/s</b>`:"")+
+    (amp>.08?`<br><span style="color:var(--bad)">Achtung: Z steht noch nicht auf einer Knotenlinie (Anzeige ${Math.round(amp*100)} %).</span>`:"");
+  drawGeo();
+}
+function drawGeo(){
+  const cv=$("#geo"),{ctx,w,h}=setup(cv),C=st.c;ctx.clearRect(0,0,w,h);
+  const qx=Math.min(110,w*.14),rx=w-Math.min(190,w*.3),yc=h/2,sy=(h/2-34)/C.Y,Y=v=>yc+v*sy;
+  const lq=Math.max(C.l*sy,9),q1={x:qx,y:yc-lq},q2={x:qx,y:yc+lq},z={x:rx,y:Y(C.d)};
+  // Linien q, r, Symmetrielinie
+  ctx.strokeStyle="#17202a";ctx.lineWidth=1.5;for(const x of [qx,rx]){ctx.beginPath();ctx.moveTo(x,24);ctx.lineTo(x,h-10);ctx.stroke()}
+  label(ctx,"q",qx,14,"#17202a","center",15);label(ctx,"r",rx,14,"#17202a","center",15);
+  ctx.save();ctx.setLineDash([10,4,2,4]);ctx.strokeStyle="#8a96a3";ctx.beginPath();ctx.moveTo(qx-40,yc);ctx.lineTo(rx+150,yc);ctx.stroke();ctx.restore();
+  // grünes Dreieck wie im Skript
+  ctx.fillStyle="rgba(22,160,90,.15)";ctx.beginPath();ctx.moveTo(q2.x,q2.y);ctx.lineTo(rx,q2.y);ctx.lineTo(z.x,z.y);ctx.closePath();ctx.fill();
+  ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle="rgba(22,160,90,.8)";ctx.beginPath();ctx.moveTo(q2.x,q2.y);ctx.lineTo(rx,q2.y);ctx.stroke();ctx.restore();
+  // Verlauf der Anzeige längs r
+  if($("#cCurve").checked){ctx.strokeStyle="#1d5a86";ctx.lineWidth=2.5;ctx.beginPath();
+    for(let py=24;py<=h-10;py+=2){const d=(py-yc)/sy,[s1,s2]=cS(d),A=Math.abs(Math.cos(Math.PI*(s1-s2)/C.lam)),x=rx+12+A*120;py>24?ctx.lineTo(x,py):ctx.moveTo(x,py)}ctx.stroke();
+    ctx.strokeStyle="#cfd7df";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx+12,24);ctx.lineTo(rx+12,h-10);ctx.stroke();
+    label(ctx,"Anzeige",rx+72,16,"#1d5a86","center",12,false)}
+  if($("#cNodes").checked){for(let k=1;k<12;k++){const want=(2*k-1)*C.lam/2;if(want>=2*C.l)break;
+      let lo=0,hi=C.a*5;for(let i=0;i<70;i++){const m=(lo+hi)/2,[s1,s2]=cS(m);(s1-s2<want)?lo=m:hi=m}
+      for(const sg of [1,-1]){const py=Y(sg*lo);if(py<24||py>h-10)continue;ctx.strokeStyle="#16a05a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(rx-12,py);ctx.lineTo(rx+12,py);ctx.stroke();label(ctx,"k="+k,rx-16,py,"#11633a","right",12)}}}
+  // Wege s1, s2
+  ctx.lineWidth=2.5;ctx.strokeStyle="#d97706";ctx.beginPath();ctx.moveTo(q1.x,q1.y);ctx.lineTo(z.x,z.y);ctx.stroke();
+  ctx.strokeStyle="#7a4fa3";ctx.beginPath();ctx.moveTo(q2.x,q2.y);ctx.lineTo(z.x,z.y);ctx.stroke();
+  label(ctx,"s₁",qx+(rx-qx)*.45,q1.y+(z.y-q1.y)*.45-12,"#b45309","center",15);
+  label(ctx,"s₂",qx+(rx-qx)*.6,q2.y+(z.y-q2.y)*.6+14,"#5b3a7d","center",15);
+  // Quellen
+  for(const [q,n] of [[q1,"Q₁"],[q2,"Q₂"]]){ctx.fillStyle="#1f5fa8";ctx.beginPath();ctx.arc(q.x,q.y,7,0,TAU);ctx.fill();label(ctx,n,q.x-14,q.y,"#1f5fa8","right",15)}
+  // Klammern 2l, a, d
+  const brV=(x,y0,y1,t,side)=>{ctx.strokeStyle="#17202a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+6*side,y0);ctx.lineTo(x,y0);ctx.lineTo(x,y1);ctx.lineTo(x+6*side,y1);ctx.stroke();label(ctx,t,x-6*side,(y0+y1)/2,"#17202a",side>0?"right":"left",14)};
+  brV(qx-48,q1.y,q2.y,"2l",1);
+  ctx.strokeStyle="#17202a";ctx.lineWidth=1.5;arrow(ctx,(qx+rx)/2-62,32,qx+2,32,"#17202a",1.5);arrow(ctx,(qx+rx)/2+62,32,rx-2,32,"#17202a",1.5);
+  label(ctx,"a = "+fmt(C.a/100,2)+" m",(qx+rx)/2,32,"#17202a","center",14);
+  if(Math.abs(z.y-yc)>12){ctx.save();ctx.strokeStyle="#17202a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(rx-26,yc);ctx.lineTo(rx-26,z.y);ctx.stroke();ctx.restore();label(ctx,"d",rx-34,(yc+z.y)/2,"#17202a","right",15)}
+  ctx.fillStyle="#17202a";ctx.beginPath();ctx.arc(rx,yc,4,0,TAU);ctx.fill();label(ctx,"M",rx+12,yc-12,"#17202a","left",14);
+  // Empfänger
+  ctx.fillStyle="#f5c518";ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();ctx.arc(z.x,z.y,10,0,TAU);ctx.fill();ctx.stroke();
+  label(ctx,"Z",z.x-16,z.y+14,"#111","right",15);
+}
+
+/* ---------- Infotexte ---------- */
+const INFO={
+a:`<h2>7.5.1 Eigenschaften von Kreiswellen</h2>
+<p>Ein Tupfer (oder ein Stein) regt die Wasseroberfläche an einem Punkt an. Die Störung breitet sich nach allen Seiten gleich schnell aus: Es entsteht eine <b>Kreiswelle</b>. Mit <b>↺ Neu starten</b> siehst du, wie die Welle aus der Ruhe heraus entsteht.</p>
+<div class="merk"><b>Wellenfront:</b> Alle Teilchen des Wellenträgers, die in Phase miteinander schwingen, liegen auf einer Wellenfront.<br>
+Teilchen auf zwei Wellenfronten, die den Abstand <i class="v">λ</i>/2 voneinander haben, schwingen <b>gegenphasig</b> (<i class="v">Δφ</i> = π).<br>
+<b>Wellennormale:</b> Die Senkrechte zu einer Wellenfront heißt Wellennormale. Sie zeigt in Ausbreitungsrichtung.</div>
+<h3>Arbeitsaufträge</h3><ol>
+<li>Tippe auf <b>Beispiel wie im Skript</b>. <b>Beschreibe</b>, wie die Punkte P₁ und P₂, P₁ und Q₁ sowie P₁ und R₁ zueinander schwingen. Beobachte dazu die Animation und die Tabelle.</li>
+<li><b>Begründe</b> mit der Formel <i class="v">Δφ</i> = 2π·<i class="v">Δr</i>/<i class="v">λ</i>, warum Punkte auf derselben Wellenfront immer in Phase schwingen, egal in welcher Richtung sie liegen.</li>
+<li>Setze selbst Punkte, die gegenphasig zu P₁ schwingen. <b>Gib an</b>, welche Abstände vom Erreger dafür in Frage kommen.</li>
+<li>Exkurs zu 7.2.3: <b>Erläutere</b> die Begriffe Gangunterschied <i class="v">Δr</i> und Phasenunterschied <i class="v">Δφ</i> an zwei selbst gewählten Punkten.</li></ol>`,
+b:`<h2>7.5.2 Interferenz zweier Kreiswellen</h2>
+<p><b>Versuch (Skript):</b> Zwei vom selben Sinusgenerator gespeiste Lautsprecher im Abstand <i class="v">d</i> = 50 cm senden einen Ton mit <i class="v">f</i> = 2 kHz. Wählt man oben das Beispiel <i>Zwei Lautsprecher</i>, zeigt die Simulation dieses Interferenzfeld. Der Punkt P spielt dabei den Zuhörer.</p>
+<p><b>Beobachtung:</b> Abhängig von der eigenen Position ändert sich die Lautstärke. Mit nur einem Lautsprecher gibt es diesen Effekt nicht.<br>
+<b>Deutung:</b> Die beiden Erreger senden <b>kohärente</b> Wellen aus. Sie erzeugen ein zweidimensionales <b>Interferenzfeld</b>. Auf der Verbindungslinie E₁E₂ entsteht eine eindimensionale stehende Welle (siehe Schnittbild).</p>
+<div class="merk">Die Maxima und Minima liegen auf <b>konfokalen Hyperbeln</b> mit den Erregern als Brennpunkten (Interferenzhyperbeln).<br>
+<b>Bauchlinien</b> (maximale Erregung, die Teilchen schwingen mit großer Amplitude): Gangunterschied <i class="v">Δs</i> = 0, <i class="v">λ</i>, 2<i class="v">λ</i>, … = <i class="v">n</i>·<i class="v">λ</i>, also <i class="v">Δφ</i> = <i class="v">n</i>·2π (<i class="v">n</i> = 0, 1, 2, …: Ordnung des Maximums).<br>
+<b>Knotenlinien</b> (minimale Erregung, die Teilchen schwingen praktisch nicht): <i class="v">Δs</i> = <i class="v">λ</i>/2, 3<i class="v">λ</i>/2, 5<i class="v">λ</i>/2, … = (2<i class="v">k</i> − 1)·<i class="v">λ</i>/2, also <i class="v">Δφ</i> = (2<i class="v">k</i> − 1)·π (<i class="v">k</i> = 1, 2, 3, …).</div>
+<h3>Arbeitsaufträge</h3><ol>
+<li>Stelle die Darstellung <i>Interferenzmodell nach Pohl</i> ein. <b>Beschreibe</b>, wo sich Berg und Berg (bzw. Tal und Tal) treffen und wo Berg und Tal. Blende danach die Bauch- und Knotenlinien ein und <b>vergleiche</b>.</li>
+<li>Ziehe P auf eine Bauchlinie und auf eine Knotenlinie. <b>Bestimme</b> jeweils den Gangunterschied <i class="v">Δs</i> in Vielfachen von <i class="v">λ</i>.</li>
+<li><b>Untersuche</b>, wie sich die Anzahl der Bauchlinien ändert, wenn du <i class="v">d</i> vergrößerst oder <i class="v">λ</i> verkleinerst. <b>Begründe</b>, warum es höchstens Maxima mit <i class="v">n</i> &lt; <i class="v">d</i>/<i class="v">λ</i> geben kann.</li>
+<li>Betrachte das Schnittbild längs der Verbindungslinie. <b>Erkläre</b>, warum dort eine stehende Welle entsteht, und <b>gib</b> den Abstand zweier Knoten <b>an</b>.</li>
+<li>Lautsprecher-Beispiel: <b>Berechne</b> <i class="v">λ</i> = <i class="v">c</i>/<i class="v">f</i> für <i class="v">f</i> = 2 kHz und <b>überprüfe</b> damit die Anzahl der Knotenlinien.</li></ol>`,
+c:`<h2>Wellenlängenbestimmung im Interferenzfeld</h2>
+<p>Zwei Quellen Q₁ und Q₂ schwingen gleichphasig im Abstand 2<i class="v">l</i>. Ein Empfänger Z wird auf der Geraden r verschoben, die im Abstand <i class="v">a</i> parallel zur Verbindungsgeraden q verläuft. Auf der Symmetrielinie (Punkt M) ist <i class="v">Δs</i> = 0: Maximum 0. Ordnung. Im Abstand <i class="v">d</i> von M zeigt der Empfänger zum ersten Mal null an: Z liegt auf der ersten Knotenlinie.</p>
+<div class="merk">Mit dem Satz des Pythagoras (grünes Dreieck): <i class="v">s</i>₁ = √(<i class="v">a</i>² + (<i class="v">d</i> + <i class="v">l</i>)²) und <i class="v">s</i>₂ = √(<i class="v">a</i>² + (<i class="v">d</i> − <i class="v">l</i>)²).<br>
+Auf der ersten Knotenlinie gilt <i class="v">s</i>₁ − <i class="v">s</i>₂ = <i class="v">λ</i>/2, also <i class="v">λ</i> = 2·(<i class="v">s</i>₁ − <i class="v">s</i>₂).</div>
+<p class="hint">Weil <i class="v">a</i> viel größer ist als <i class="v">d</i> und <i class="v">l</i>, unterscheiden sich <i class="v">s</i>₁ und <i class="v">s</i>₂ nur wenig. Runde deshalb Zwischenergebnisse nicht zu früh. Die Skizze ist waagrecht gestaucht; senkrecht ist sie maßstabsgetreu.</p>`};
+
+/* ---------- Legende ---------- */
+function legend(){
+  const m=st.tab==="a"?$("#aMode").value:$("#bMode").value,L=[];
+  if(m==="moment")L.push('<span><i class="sw" style="background:linear-gradient(90deg,rgb(6,30,62),rgb(92,158,210),rgb(228,243,255))"></i>Tal · Ruhelage · Berg</span>');
+  if(m==="amp")L.push('<span><i class="sw" style="background:linear-gradient(90deg,rgb(8,14,24),rgb(120,170,215),rgb(250,252,255))"></i>keine · große Erregung (Amplitude)</span>');
+  if(m==="pohl")L.push('<span><i style="background:#17202a"></i>Wellenberg</span><span><i style="background:repeating-linear-gradient(90deg,#6b7785 0 6px,transparent 6px 10px)"></i>Wellental</span>');
+  if(st.tab==="a"){if(m==="moment"&&$("#aFront").checked)L.push('<span><i style="background:#b8c7d6"></i>Wellenfront (Berg)</span>');if($("#aRays").checked)L.push('<span><i style="background:#e2402f"></i>Wellennormale</span>')}
+  else{if($("#bMax").checked)L.push('<span><i style="background:#e2402f"></i>Bauchlinie (Maximum)</span>');if($("#bMin").checked)L.push('<span><i style="background:repeating-linear-gradient(90deg,#16a05a 0 7px,transparent 7px 11px)"></i>Knotenlinie (Minimum)</span>')}
+  $("#legend").innerHTML=L.join("");
+}
+
+/* ---------- Bedienung ---------- */
+function setTab(t){
+  st.tab=t;document.querySelectorAll(".cases button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  $("#viewField").hidden=t==="c";$("#viewGeo").hidden=t!=="c";
+  $("#panelA").hidden=t!=="a";$("#panelB").hidden=t!=="b";
+  $("#cutWrap").hidden=t!=="b"||!$("#bCut").checked;
+  $("#info").innerHTML=INFO[t];st.th=0;F.key="";legend();
+  if(t==="a")aRows();if(t==="b")bUpdate();if(t==="c")cUpdate();
+  draw();
+}
+document.querySelectorAll(".cases button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$("#play").onclick=()=>{st.run=!st.run;$("#play").textContent=st.run?"⏸ Pause":"▶ Start"};
+$("#restart").onclick=()=>{st.th=0;st.run=true;$("#play").textContent="⏸ Pause";draw()};
+$("#speed").oninput=e=>st.speed=+e.target.value;
+$("#aLam").oninput=e=>{st.a.lam=+e.target.value;$("#aLamO").textContent=fmt(st.a.lam,2)+" cm";aRows();draw()};
+["#aMode","#aFront","#aRays","#bMode","#bMax","#bMin","#bP","#bDamp"].forEach(s=>$(s).addEventListener("change",()=>{legend();if(st.tab==="b")bUpdate();draw()}));
+$("#aSnap").onchange=()=>{};
+$("#aExample").onclick=()=>{aExample();draw()};
+$("#aClear").onclick=()=>{st.a.pts=[];aRows();draw()};
+$("#bPreset").onchange=e=>{st.b.preset=e.target.value;bPresetApply();bUpdate();st.th=0;draw()};
+$("#bD").oninput=e=>{st.b.d=+e.target.value;bUpdate();draw()};
+$("#bLam").oninput=e=>{st.b.lam=+e.target.value;bUpdate();draw()};
+$("#bF").oninput=e=>{st.b.f=+e.target.value;st.b.lam=C_SOUND/st.b.f;bUpdate();draw()};
+$("#bCut").onchange=()=>{$("#cutWrap").hidden=!$("#bCut").checked;draw()};
+document.querySelectorAll('input[name="cutl"]').forEach(r=>r.onchange=()=>{st.b.cut=r.value;draw()});
+$("#cTask").onchange=e=>{st.c.task=e.target.value;cNew()};
+$("#cD").oninput=e=>{st.c.d=+e.target.value;cUpdate()};
+["#cCurve","#cNodes"].forEach(s=>$(s).onchange=drawGeo);
+$("#calc").onclick=()=>{$("#calc").classList.remove("blur");$("#calcHint").hidden=true};
+$("#cCheck").onclick=()=>{const v=parseFloat($("#cAns").value.replace(",",".")),C=st.c,fb=$("#fb");
+  if(!isFinite(v)){fb.className="bad";fb.textContent="Bitte eine Zahl in cm eingeben.";return}
+  const e=Math.abs(v-C.lam)/C.lam;
+  if(e<.04){fb.className="ok";fb.textContent="Richtig! λ = "+fmt(C.lam,2)+" cm."+(C.task==="schall"?" Damit c = λ·f ≈ "+fmt(C.lam/100*C.f,0)+" m/s.":"")}
+  else if(Math.abs(v-C.lam/2)/C.lam<.03){fb.className="bad";fb.textContent="Das ist λ/2. Auf der ersten Knotenlinie ist Δs = λ/2."}
+  else{fb.className="bad";fb.textContent="Noch nicht. Prüfe, ob Z genau auf der ersten Knotenlinie steht (Anzeige ≈ 0 %), und rechne mit mehr Nachkommastellen."}};
+$("#cAns").addEventListener("keydown",e=>{if(e.key==="Enter")$("#cCheck").click()});
+
+/* Zeigen und Ziehen im Wellenfeld */
+function worldPt(e){const cv=$("#field"),r=cv.getBoundingClientRect(),g=geom(),sc=r.width/g.W;
+  return {x:(e.clientX-r.left-r.width/2)/sc,y:(e.clientY-r.top-r.height/2)/sc,sc}}
+$("#field").addEventListener("pointerdown",e=>{
+  const p=worldPt(e);$("#field").setPointerCapture(e.pointerId);
+  if(st.tab==="a"){const A=st.a;let hit=-1;A.pts.forEach((q,i)=>{if(Math.hypot(q.x-p.x,q.y-p.y)*p.sc<22)hit=i});
+    if(hit<0&&A.pts.length<5){const s=snapPt(p.x,p.y),i=A.pts.length;A.pts.push({name:"P"+"₁₂₃₄₅"[i],x:s.x,y:s.y,col:PCOL[i]});hit=i}
+    else if(hit<0){const s=snapPt(p.x,p.y),q=A.pts[4];q.x=s.x;q.y=s.y;hit=4}
+    A.drag=hit;aRows();draw()}
+  else{st.b.P={x:p.x,y:p.y};st.b.drag=true;bUpdate();draw()}
+  e.preventDefault()});
+$("#field").addEventListener("pointermove",e=>{const p=worldPt(e);
+  if(st.tab==="a"&&st.a.drag>=0){const s=snapPt(p.x,p.y),q=st.a.pts[st.a.drag];q.x=s.x;q.y=s.y;aRows();draw()}
+  else if(st.tab==="b"&&st.b.drag){st.b.P={x:p.x,y:p.y};bUpdate();draw()}});
+const endDrag=()=>{st.a.drag=-1;st.b.drag=false};
+$("#field").addEventListener("pointerup",endDrag);$("#field").addEventListener("pointercancel",endDrag);
+/* Empfänger Z ziehen */
+function geoD(e){const cv=$("#geo"),r=cv.getBoundingClientRect(),C=st.c,sy=(r.height/2-34)/C.Y,s=+$("#cD").step;
+  let d=(e.clientY-r.top-r.height/2)/sy;d=Math.max(-C.Y,Math.min(C.Y,Math.round(d/s)*s));C.d=d;$("#cD").value=d;cUpdate()}
+let gDrag=false;
+$("#geo").addEventListener("pointerdown",e=>{gDrag=true;$("#geo").setPointerCapture(e.pointerId);geoD(e);e.preventDefault()});
+$("#geo").addEventListener("pointermove",e=>{if(gDrag)geoD(e)});
+$("#geo").addEventListener("pointerup",()=>gDrag=false);$("#geo").addEventListener("pointercancel",()=>gDrag=false);
+
+/* ---------- Animation ---------- */
+function draw(){if(st.tab==="c"){drawGeo();return}drawField();if(st.tab==="b"){if($("#bCut").checked)drawCut();drawPPlot()}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(st.run&&st.tab!=="c"){st.th+=dt*st.speed*TAU*.8;
+    const g=geom(),diag=Math.hypot(g.W,g.W)*1.3;while(frontR(g)>diag+g.lam)st.th-=TAU;
+    draw()}
+  requestAnimationFrame(loop)}
+window.addEventListener("resize",draw);
+if(window.ResizeObserver)new ResizeObserver(()=>draw()).observe(document.querySelector(".app"));
+$("#aLamO").textContent=fmt(st.a.lam,2)+" cm";
+bPresetApply();cNew();setTab("a");requestAnimationFrame(loop);
+</script>
+</body></html>
